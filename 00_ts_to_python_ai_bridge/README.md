@@ -17,6 +17,16 @@
    - 类名跟 TS 一样用大驼峰：`class MaterialPatch:`
    - **函数名、变量名、字段名一律用下划线 `snake_case`**（`build_pbr_uniforms`、`page_size`），不要写成 JS 的小驼峰 `buildPbrUniforms`。
    - 空值不叫 `null` / `undefined`，统一只有 **`None`**；布尔值首字母必须大写：**`True` / `False`**。
+3. **半年前 `python-learning` 基础语法 30 秒唤醒表**（看完这张表，`python-learning` 就可以彻底封存不看了）：
+
+| 你写了 6 年的 JS / TS | 对应的 Python 基础写法 | 一句话提醒 |
+| :--- | :--- | :--- |
+| `` `名字是 ${name}` `` | `f"名字是 {name}"` | 引号前加字母 `f`，花括号里直接放变量或表达式 |
+| `else if (a && !b \|\| c)` | `elif a and not b or c:` | 没有圆括号，逻辑词直接写英文单词 `and / or / not` |
+| `arr.length` / `arr.push(x)` | `len(arr)` / `arr.append(x)` | 求长度统一套全局函数 `len()`（字符串、数组、字典通用） |
+| `for (const item of arr)` | `for item in arr:` | 如需同时拿下标：`for idx, item in enumerate(arr):` |
+| `try { ... } catch (e) { ... }` | `try: ... except Exception as e: ...` | 抛异常跟 JS 一样意思，只是单词从 `throw` 换成 `raise` |
+| `constructor(x) { this.x = x }` | `def __init__(self, x): self.x = x` | 类的实例方法第 1 个参数永远显式写 `self`（等于 JS 的 `this`） |
 3. **半年前 `python-learning` 基础语法 30 秒唤醒卡（看完这张表，旧仓库彻底不用回翻）**：
 
 | 你写了 6 年的 JS / TS | Python 等价写法 | 一句话提醒 |
