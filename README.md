@@ -1,61 +1,36 @@
-# FastAPI 学习笔记
+# FastAPI × Python AI 工程核心速通笔记（毕业精简版）
 
-系统学习 FastAPI 框架，代码按知识点分章节组织。
-
-## 目录结构
-
-| 章节 | 主题 |
-|------|------|
-| [01_basics](./01_basics/) | FastAPI 入门基础 |
-| [02_path_params](./02_path_params/) | 路径参数 |
-| [03_query_params](./03_query_params/) | 查询参数 |
-| [04_request_body](./04_request_body/) | 请求体与 Pydantic |
-| [05_response_models](./05_response_models/) | 响应模型 |
-| [06_dependencies](./06_dependencies/) | 依赖注入 |
-| [07_security](./07_security/) | 安全与认证 |
-| [08_database](./08_database/) | 数据库集成 |
-| [09_middleware](./09_middleware/) | 中间件与 CORS |
-| [10_background_tasks](./10_background_tasks/) | 后台任务 |
-| [11_websockets](./11_websockets/) | WebSocket |
-| [12_testing](./12_testing/) | 测试 |
-| [13_deployment](./13_deployment/) | 部署 |
-
-## 环境搭建
-
-```bash
-# 克隆仓库
-git clone https://github.com/Zenitsu-Tiger/fastapi-learning.git
-cd fastapi-learning
-
-# 创建并激活虚拟环境
-python3 -m venv .venv
-source .venv/bin/activate  # Windows: .venv\Scripts\activate
-
-# 安装全部依赖
-pip install -r requirements.txt
-```
-
-## 运行某章节示例
-
-```bash
-cd 01_basics
-uvicorn main:app --reload
-```
-
-打开 http://127.0.0.1:8000/docs 查看 Swagger 文档。
-
-## 新增章节规范
-
-详见下方 [新增章节注意事项](#新增章节注意事项)。
+> **仓库定位**：面向有 6 年 TypeScript / Node 全栈经验开发者的 **Python AI 语法桥梁与 FastAPI 核心机制精炼库**。摒弃冗长的新闻 CRUD 重复练习，6 个独立可运行章节直击 AI Agent 全栈网关开发核心。
 
 ---
 
-## 新增章节注意事项
+## 推荐 90 分钟通关路线（按序阅读实操即可正式毕业）
 
-1. **命名规则**：使用 `数字_主题名` 格式，数字两位补零，例如 `14_file_upload`。
-2. **必须包含 `README.md`**：描述本章知识点、示例文件说明和运行方式。
-3. **独立可运行**：每个章节的 `main.py` 应可单独 `uvicorn main:app --reload` 运行。
-4. **不要在章节内创建虚拟环境**：统一使用项目根目录的 `.venv`。
-5. **新增依赖需更新根目录 `requirements.txt`**：不要在章节内单独创建 `requirements.txt`。
-6. **测试文件命名**：测试文件统一命名为 `test_*.py`，方便 pytest 自动发现。
-7. **`.env` 文件**：如需环境变量，提供 `.env.example` 示例文件，`.env` 已被 `.gitignore` 忽略。
+| 顺序 | 章节目录 | 核心攻克目标 | 运行方式 |
+| :---: | :--- | :--- | :--- |
+| **Step 1** | [00_ts_to_python_ai_bridge](./00_ts_to_python_ai_bridge/) | **TS → Python AI 语法桥梁**：`TypedDict` vs `Pydantic`、`**kwargs` 解包、推导式、装饰器、`asyncio.gather`、`async yield` 及 `0` 值避坑 | `python 00_ts_to_python_ai_bridge/main.py` |
+| **Step 2** | [01_basics](./01_basics/) | **应用骨架与协程铁律**：`lifespan` 资源生命周期、`async def`（事件循环）与普通 `def`（外部线程池防卡死）选型边界 | `cd 01_basics && uvicorn main:app --reload` |
+| **Step 3** | [02_request_type](./02_request_type/) | **四大入参校验体系**：现代 `Annotated` 写法下的 `Path`、`Query`、`Enum`、`Pydantic JSON Body` 与 `Form` | `cd 02_request_type && uvicorn main:app --reload` |
+| **Step 4** | [03_response_models](./03_response_models/) | **响应脱敏与文件流**：`response_model` 自动剥离敏感字段、`FileResponse`、`Path(__file__)` 路径锚定与路由 `f-string` 避坑 | `cd 03_response_models && uvicorn main:app --reload` |
+| **Step 5** | [06_dependencies](./06_dependencies/) | **依赖注入三大模式（核心）**：公共参数复用、子依赖鉴权链（`X-API-Key`）、带 `yield + finally` 的数据库会话自动清理 | `cd 06_dependencies && uvicorn main:app --reload` |
+| **Step 6** | [09_middleware_and_sse](./09_middleware_and_sse/) | **毕业终章（替代 P12~P16 视频）**：CORS、洋葱计时中间件、全局业务异常捕获、`StreamingResponse (SSE)` 多事件流与 `/demo` 实时可视化打字机调试台 | `cd 09_middleware_and_sse && uvicorn main:app --reload` |
+
+---
+
+## 环境激活与一键运行
+
+```bash
+# 1. 激活项目根目录虚拟环境
+# Windows PowerShell:
+.venv\Scripts\activate
+# macOS / Linux:
+source .venv/bin/activate
+
+# 2. 先跑通 00 章 Python AI 核心语法桥接脚本
+python 00_ts_to_python_ai_bridge/main.py
+
+# 3. 体验 09 章 AI Agent SSE 流式可视化调试台
+cd 09_middleware_and_sse
+uvicorn main:app --reload
+# 浏览器打开 http://127.0.0.1:8000/demo 点击按钮即可体验实时流式输出！
+```
