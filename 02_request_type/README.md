@@ -12,19 +12,7 @@
 
 ![FastAPI 四口袋参数分拣与 Annotated 语法显微镜图](./README.assets/diagram_four_pockets_and_annotated.svg)
 
-```text
-一个请求飞过来： POST /books/42?page=1&keyword=threejs
-                Content-Type: application/json
-                Body: {"username": "lyoko", "password": "********"}
-
-FastAPI 扫描你路由函数的每一个参数，按下面 4 条优先级对号入座：
-  1. 参数名出现在路由花括号里 (如 {book_id})   ──► 去【口袋 1：Path 路径参数】掏 ("42" 自动转成整数 42)
-  2. 参数类型是基础类型 (int/str/bool/Enum)   ──► 去【口袋 2：Query 问号查询参数】掏 (page=1, keyword="threejs")
-  3. 参数类型继承自 Pydantic BaseModel        ──► 去【口袋 3：JSON 请求体 Body】掏并逐字段校验
-  4. 参数显式标注了 Form() / File()           ──► 去【口袋 4：Form 表单请求体】掏
-```
-
-也就是说，哪怕你偷懒不写 `Path()` / `Query()`，只要写 `async def demo(book_id: int, page: int = 1, user: UserRegisterInput)`，FastAPI 也已经知道 `book_id` 在路径里、`page` 在问号后、`user` 在 JSON Body 里了！那为什么要加上 `Annotated[..., Path(...)]` 呢？往下看第 1 节！
+如上图左侧所示，哪怕你不写额外的 `Path()` / `Query()`，只要写出参数名与类型 `async def demo(book_id: int, page: int = 1, user: UserRegisterInput)`，FastAPI 就能按优先级自动认出 `book_id` 在路径花括号里、`page` 在 URL 问号后、`user`（继承自 `BaseModel`）在 JSON Body 里。那为什么还要套一层 `Annotated` 呢？看下面第 1 节拆解。
 
 ---
 

@@ -31,20 +31,9 @@
 
 ![FastAPI 双车道并发调度与 lifespan 生命周期图](./README.assets/diagram_event_loop_vs_threadpool.svg)
 
-和 Node.js 一样，Python 的异步核心（`asyncio`）也是**单线程事件循环（Event Loop）**。但 FastAPI 做了一个比 Express 贴心得多的双车道设计：
-
-```text
-【车道 A：你写了 async def 的路由】 ──► 直接开上【主线程单车道 (Event Loop)】
-  - 正常情况：遇到 await client.post(...) 等大模型回复的那 5 秒钟，await 会主动把车停进服务区让路，
-             主车道瞬间继续接待第 2、第 3...第 1000 个并发用户！（极高并发）
-  - 灾难情况（新手最爱犯的错！）：你在 async def 里写了一句同步死等代码（比如 time.sleep(5) 或同步读大 PDF），
-             它没有 await，不会让路，相当于在唯一的主单车道上熄火拉手刹停了 5 秒！
-             后果：这 5 秒内，其他所有用户哪怕只访问一个 "/" 健康检查，全都会被彻底卡死转圈！
-
-【车道 B：你写了普通 def（不带 async）的路由】 ──► FastAPI 识别到它不是协程，自动把它派给【旁边的外部线程池 (默认 40 条备用车道)】
-  - 哪怕里面写了 time.sleep(5) 或同步解析 50MB 的 PDF，它也只是占用了 40 个工人线程里的 1 个，
-    【主线程单车道 Event Loop 丝毫不受影响】，照样丝滑响应其他用户的流式请求！
-```
+和 Node.js 一样，Python 的异步核心（`asyncio`）也是**单线程事件循环（Event Loop）**，但 FastAPI 提供了贴心的双车道分流：
+- **写了 `async def`**：直接开上**主线程唯一单车道（Event Loop）**。遇到 `await` 会主动进服务区让路（高并发）；但一旦在里面误写了无 `await` 的同步死等代码（如 `time.sleep(5)`），唯一单车道当场熄火堵死，全站所有用户都会卡住！
+- **写了普通 `def`（不带 `async`）**：FastAPI 识别到它不是协程，会自动派给**外部线程池（默认 40 条备用车道）**执行，哪怕单个请求同步耗时几秒，主事件循环也丝毫不受影响。
 
 **实战速查口诀（以后写 `packflow-ai` 照这个无脑选）**：
 1. 调 `AsyncOpenAI`、`httpx.AsyncClient`、`asyncpg` 数据库、`redis.asyncio`（全都能 `await`） ──► **写 `async def`**。

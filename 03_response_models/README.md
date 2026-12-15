@@ -14,26 +14,7 @@
 
 ![出厂安检门 response_model 自动脱敏与经典踩坑图](./README.assets/diagram_response_gate_and_pitfalls.svg)
 
-```text
-  数据库刚存完/查出来的原始记录 raw_db_record：
-  {
-    "username": "lyoko",
-    "email": "a@b.com",
-    "password": "my_super_secret_password",   ◄── 高危隐私！
-    "internal_secret": "never_exposed"        ◄── 内部字段！
-  }
-                 │
-                 ▼ 经过装饰器上的安检门 response_model=UserPublicOut (白名单里只有 username 和 email)
-                 │  1. 自动剪掉不在白名单里的 password 和 internal_secret！
-                 │  2. 校验留下的字段类型是否合法（防后端自己写 Bug 吐出脏数据）！
-                 │  3. 把输出结构画进 Swagger /docs 文档，前端看一眼就知道返回值长啥样！
-                 ▼
-  浏览器真正收到的干净 JSON：
-  {
-    "username": "lyoko",
-    "email": "a@b.com"
-  }
-```
+如上图左侧所示，`response_model` 在数据离开服务器前同时帮你干了 3 件事：**① 自动剔除不在白名单里的 `password` 等敏感字段**；**② 校验返回字段类型防后端吐脏数据**；**③ 把响应结构自动画进 Swagger `/docs` 文档**。
 
 **企业级黄金搭档（见 `main.py` 第 19~40 行）**：
 写用户或配置相关模块时，永远成对定义两个 `BaseModel`——
