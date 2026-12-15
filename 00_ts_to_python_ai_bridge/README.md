@@ -52,21 +52,9 @@
 
 ### ② `TypedDict` vs `Pydantic BaseModel` 深度对比（为什么两个都要会？）
 
-直接看对比解剖图：
+直接看下面这张解剖图，左右一对比就彻底分清了：
 
-```text
-【场景 A：LangGraph 内部节点传状态】 —— 数据已经是自己人算好的，追求零开销
-   class AgentState(TypedDict):          ──► 运行时它就是 100% 普通 dict！
-       query: str                            创建：state = {"query": "咖啡盒"}
-       step: int                             取值：state["query"]  (不能用点号!)
-                                             特点：不做运行时拦截，纯粹给编辑器代码补全用（= TS interface）
-
-【场景 B：FastAPI 接口入参 / 大模型 Tool 参数】 —— 外部传来的不可信数据，必须严查！
-   class MaterialPatch(BaseModel):       ──► 运行时它是带安检门的实例对象（= TS interface + Zod）！
-       roughness: float = Field(ge=0, le=1)  创建：patch = MaterialPatch(roughness="0.25")
-                                                  ↑ 字符串 "0.25" 会被自动转成浮点数 0.25；若传 -5 当场报错拦截！
-                                             取值：patch.roughness  (用点号!)
-```
+![TypedDict 与 Pydantic BaseModel 架构分工对比图](./README.assets/diagram_typeddict_vs_pydantic.svg)
 
 **`Pydantic BaseModel` 在 AI Agent 开发里最值钱的 3 个内置绝招**（看 `main.py` 第 73~76 行）：
 1. **`patch.model_dump()`**：把类实例一键变回普通 Python 字典 `{'roughness': 0.25, 'metalness': 0.0}`。
@@ -95,15 +83,9 @@ def build_pbr_uniforms(roughness: float, metalness: float | None = None) -> dict
 - ❌ **笨拙调法**：`build_pbr_uniforms(args_dict["roughness"], args_dict["metalness"])` —— 如果你有 20 个不同参数名字的工具函数，难道写 20 个 `if/else` 手动掏字段？
 - ✅ **Python 标准双星号解包**：`build_pbr_uniforms(**args_dict)`！
 
-看解释器底层在 0.001 毫秒内帮你做的展开动作：
+对照下面这张图的上半部分，一眼看穿 `**` 双星号在解释器底层帮你做的展开动作（下半部分顺带看穿第 3 节的推导式阅读顺序）：
 
-```text
-你写的代码：     build_pbr_uniforms( **{"roughness": 0.25, "metalness": 0.0} )
-                                      │
-                        ** 双星号把字典拆成 key=value 对
-                                      ▼
-实际等价执行：   build_pbr_uniforms( roughness=0.25, metalness=0.0 )
-```
+![双星号字典解包与列表推导式阅读动线图](./README.assets/diagram_kwargs_and_comprehension.svg)
 
 **顺手记住双星号的第 2 个用途（1:1 对应 JS 展开运算符 `...`）**：
 ```python
@@ -177,12 +159,10 @@ async with httpx.AsyncClient() as client:
    - JS：`const [a, b] = await Promise.all([taskA(), taskB()])`
    - Python：`a, b = await asyncio.gather(task_a(), task_b())`（见 `main.py` 第 86 行）。
 2. **异步生成器 `async def` + `yield`（= JS `async function*`，大模型打字机流式核心！）**：
-   理解 `return` 和 `yield` 的唯一区别：
-   ```text
-   普通函数 (return)：  攒齐全部 500 个字 ──────────────────────► 一次性交卷，函数彻底结束销毁
-   生成器函数 (yield)： 蹦出第1个词 ─► yield 吐出去并【原地冻结暂停】
-                        外部要下一个 ─► 从刚才暂停处醒来，蹦出第2个词 ─► yield 吐出去并【再次暂停】...
-   ```
+   对照下面这张时间轴与避坑图，秒懂 `return` 与 `yield` 的本质区别（以及第 6 节最容易踩的 `0.0` 假值篡改坑）：
+
+   ![异步生成器 yield 冻结时间轴与 0.0 假值陷阱图](./README.assets/diagram_async_yield_vs_return.svg)
+
    消费这个异步流时，不用普通 `for`，而是加个 `async` 写成 **`async for chunk in mock_sse_stream(...):`**（完全对应 JS 的 `for await (const chunk of stream)`）。这就是第 `09` 章和 `packflow-ai` 流式接口的底层心脏！
 
 ---

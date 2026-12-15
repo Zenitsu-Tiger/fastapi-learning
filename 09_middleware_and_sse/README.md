@@ -29,6 +29,10 @@
 
 ## 1. 跨域 CORS 与洋葱中间件：它和上一章的 `Depends` 有啥区别？
 
+先看下面这张「洋葱切面嵌套与选型边界图」，一眼分清 `Middleware`、`@exception_handler` 和 `Depends` 各自站在哪一层：
+
+![FastAPI 洋葱中间件模型与 Depends 选型对比图](./README.assets/diagram_middleware_onion.svg)
+
 看 `main.py` 第 15~38 行的两个中间件：
 
 1. **`CORSMiddleware`（跨域通行证）**：
@@ -61,6 +65,10 @@ raise AgentQuotaExceededError(remaining_credits=0)
 ---
 
 ## 3. 核心重头戏：逐行拆穿 SSE 流式协议的「前后端暗号」
+
+对照下面这张「AI Agent 流式输出全链路解剖图」，从后端 `yield` 到线上 Nginx 再到前端左右双屏联动，整条数据管道一目了然：
+
+![AI Agent SSE 多事件流全链路协议与双屏联动解剖图](./README.assets/diagram_sse_stream_protocol.svg)
 
 很多教程只贴一段 `StreamingResponse` 代码，却不讲**为什么字符串长那样、为什么前端不能用 `EventSource`、为什么上了服务器会卡顿**。把下面 3 个真相看懂，面试官问流式传输你就能对答如流！
 

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 340" width="880" height="340">
+  <defs>
+    <marker id="rg-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#4ade80"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="880" height="340" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+  <text x="22" y="32" fill="#f1f5f9" font-family="'Microsoft YaHei', sans-serif" font-size="15.5" font-weight="bold">出厂安检门 response_model 自动脱敏原理 &amp; 半年前两大踩坑现场显微镜</text>
+  <line x1="18" y1="45" x2="862" y2="45" stroke="#30363d" stroke-width="1"/>
+
+  <!-- 左侧：response_model 过滤漏斗 -->
+  <rect x="20" y="58" width="430" height="264" rx="8" fill="#0d1117" stroke="#22c55e" stroke-width="1.2"/>
+  <text x="36" y="82" fill="#4ade80" font-family="'Microsoft YaHei', sans-serif" font-size="13" font-weight="bold">① response_model=UserPublicOut 出厂白名单剪裁</text>
+
+  <rect x="36" y="96" width="398" height="74" rx="6" fill="#161b22" stroke="#475569"/>
+  <text x="48" y="116" fill="#94a3b8" font-family="'Microsoft YaHei', sans-serif" font-size="11.5">函数内部 return 的原始数据库字典（含高危敏感字段）：</text>
+  <text x="48" y="138" fill="#cbd5e1" font-family="Consolas, monospace" font-size="11.5">{"username": "lyoko", "email": "a@b.com",</text>
+  <text x="48" y="157" fill="#fca5a5" font-family="Consolas, monospace" font-size="11.5" font-weight="bold"> "password": "secret", "internal_secret": "xxx"}</text>
+
+  <rect x="76" y="182" width="318" height="36" rx="18" fill="#422006" stroke="#facc15" stroke-width="1.5"/>
+  <text x="235" y="205" text-anchor="middle" fill="#fde047" font-family="Consolas, monospace" font-size="12" font-weight="bold">✂️ response_model 安检门自动剥离非白名单字段</text>
+
+  <rect x="36" y="230" width="398" height="74" rx="6" fill="#052e16" stroke="#22c55e" stroke-width="1.4"/>
+  <text x="48" y="252" fill="#86efac" font-family="'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="bold">✅ 浏览器真正收到的安全 JSON（密码 0 泄露风险）：</text>
+  <text x="48" y="278" fill="#bbf7d0" font-family="Consolas, monospace" font-size="13" font-weight="bold">{"username": "lyoko", "email": "a@b.com"}</text>
+
+  <!-- 右侧：两大踩坑复盘 -->
+  <rect x="464" y="58" width="396" height="264" rx="8" fill="#0d1117" stroke="#f87171" stroke-width="1.2"/>
+  <text x="480" y="82" fill="#f87171" font-family="'Microsoft YaHei', sans-serif" font-size="13" font-weight="bold">② 两个经典 Python 踩坑现场对比</text>
+
+  <!-- 坑 A -->
+  <rect x="480" y="96" width="364" height="102" rx="6" fill="#2a0a0a" stroke="#dc2626"/>
+  <text x="492" y="118" fill="#fca5a5" font-family="Consolas, monospace" font-size="12" font-weight="bold">❌ @app.get(f"/news/{id}")   [多了字母 f !]</text>
+  <text x="492" y="140" fill="#e2e8f0" font-family="'Microsoft YaHei', sans-serif" font-size="11">f-string 会在启动瞬间把内置函数 id() 求值塞进字符串，</text>
+  <text x="492" y="159" fill="#e2e8f0" font-family="'Microsoft YaHei', sans-serif" font-size="11">路径惨变 "/news/&lt;built-in function id&gt;"，永远 404！</text>
+  <text x="492" y="183" fill="#4ade80" font-family="Consolas, monospace" font-size="12" font-weight="bold">✅ @app.get("/news/{news_id}")  [普通字符串]</text>
+
+  <!-- 坑 B -->
+  <rect x="480" y="208" width="364" height="96" rx="6" fill="#172554" stroke="#3b82f6"/>
+  <text x="492" y="230" fill="#fca5a5" font-family="Consolas, monospace" font-size="12" font-weight="bold">❌ FileResponse("./A.jpg")   [换目录启动即崩]</text>
+  <text x="492" y="253" fill="#93c5fd" font-family="'Microsoft YaHei', sans-serif" font-size="11">✅ 永久锚定当前 .py 所在真实目录（跨 Win/Mac 通用）：</text>
+  <text x="492" y="276" fill="#fef08a" font-family="Consolas, monospace" font-size="11.5" font-weight="bold">BASE_DIR = Path(__file__).resolve().parent</text>
+  <text x="492" y="294" fill="#bbf7d0" font-family="Consolas, monospace" font-size="11.5" font-weight="bold">FileResponse(BASE_DIR / "A.jpg")</text>
+</svg>

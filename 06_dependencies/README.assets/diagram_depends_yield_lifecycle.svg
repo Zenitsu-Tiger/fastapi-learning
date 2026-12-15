@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 365" width="880" height="365">
+  <defs>
+    <marker id="dp-y" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+    </marker>
+    <marker id="dp-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#4ade80"/>
+    </marker>
+    <marker id="dp-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="880" height="365" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+  <text x="22" y="32" fill="#f1f5f9" font-family="'Microsoft YaHei', sans-serif" font-size="15.5" font-weight="bold">FastAPI Depends 依赖注入解剖：① 子依赖树状鉴权链  ② yield + finally 6 步资源回收闭环</text>
+  <line x1="18" y1="45" x2="862" y2="45" stroke="#30363d" stroke-width="1"/>
+
+  <!-- 左侧：子依赖鉴权树 -->
+  <rect x="20" y="58" width="350" height="288" rx="8" fill="#0d1117" stroke="#eab308" stroke-width="1.2"/>
+  <text x="36" y="82" fill="#fbbf24" font-family="'Microsoft YaHei', sans-serif" font-size="13" font-weight="bold">① 子依赖鉴权链（任一环失败立刻短路）</text>
+
+  <rect x="44" y="98" width="302" height="54" rx="6" fill="#422006" stroke="#facc15"/>
+  <text x="195" y="120" text-anchor="middle" fill="#fde047" font-family="Consolas, monospace" font-size="12" font-weight="bold">1. extract_api_key(Header)</text>
+  <text x="195" y="140" text-anchor="middle" fill="#fef08a" font-family="'Microsoft YaHei', sans-serif" font-size="11">没传 X-API-Key ─► 直接抛 401 打回！</text>
+
+  <line x1="195" y1="152" x2="195" y2="176" stroke="#fbbf24" stroke-width="2" marker-end="url(#dp-y)"/>
+
+  <rect x="44" y="180" width="302" height="54" rx="6" fill="#172554" stroke="#3b82f6"/>
+  <text x="195" y="202" text-anchor="middle" fill="#93c5fd" font-family="Consolas, monospace" font-size="12" font-weight="bold">2. get_current_user(api_key)</text>
+  <text x="195" y="222" text-anchor="middle" fill="#e2e8f0" font-family="'Microsoft YaHei', sans-serif" font-size="11">Key 无效 ─► 直接抛 403 打回！</text>
+
+  <line x1="195" y1="234" x2="195" y2="258" stroke="#4ade80" stroke-width="2" marker-end="url(#dp-g)"/>
+
+  <rect x="44" y="262" width="302" height="66" rx="6" fill="#052e16" stroke="#22c55e" stroke-width="1.4"/>
+  <text x="195" y="285" text-anchor="middle" fill="#4ade80" font-family="Consolas, monospace" font-size="12" font-weight="bold">3. list_agent_tasks(user, db, page)</text>
+  <text x="195" y="306" text-anchor="middle" fill="#bbf7d0" font-family="'Microsoft YaHei', sans-serif" font-size="11">拿到现成干净的 user 字典，只写核心业务</text>
+  <text x="195" y="321" text-anchor="middle" fill="#86efac" font-family="'Microsoft YaHei', sans-serif" font-size="10">💡 同一次请求内重复依赖默认自动缓存，只跑 1 次</text>
+
+  <!-- 右侧：yield + finally 6 步生命周期 -->
+  <rect x="384" y="58" width="476" height="288" rx="8" fill="#0d1117" stroke="#38bdf8" stroke-width="1.2"/>
+  <text x="400" y="82" fill="#38bdf8" font-family="'Microsoft YaHei', sans-serif" font-size="13" font-weight="bold">② 带 yield 的数据库连接托管 6 步精确执行顺序</text>
+
+  <rect x="400" y="96" width="444" height="36" rx="5" fill="#161b22" stroke="#475569"/>
+  <text x="412" y="119" fill="#cbd5e1" font-family="'Microsoft YaHei', sans-serif" font-size="11.5"><tspan fill="#38bdf8" font-weight="bold">第 ① 步：</tspan>请求到达，进 get_db_session() 创建数据库 session</text>
+
+  <rect x="400" y="138" width="444" height="36" rx="5" fill="#422006" stroke="#facc15"/>
+  <text x="412" y="161" fill="#fef08a" font-family="'Microsoft YaHei', sans-serif" font-size="11.5"><tspan fill="#fde047" font-weight="bold">第 ② 步：</tspan>执行到 <tspan font-family="Consolas, monospace" font-weight="bold">yield session</tspan>，把连接递给路由并【⏸️ 原地暂停】</text>
+
+  <rect x="400" y="180" width="444" height="36" rx="5" fill="#172554" stroke="#3b82f6"/>
+  <text x="412" y="203" fill="#e2e8f0" font-family="'Microsoft YaHei', sans-serif" font-size="11.5"><tspan fill="#93c5fd" font-weight="bold">第 ③ 步：</tspan>路由函数拿着注入的 db 执行业务查询 await db.query(...)</text>
+
+  <rect x="400" y="222" width="444" height="36" rx="5" fill="#161b22" stroke="#475569"/>
+  <text x="412" y="245" fill="#cbd5e1" font-family="'Microsoft YaHei', sans-serif" font-size="11.5"><tspan fill="#f87171" font-weight="bold">第 ④ 步：</tspan>路由正常 return 结果（或者半路因大模型超时抛异常崩溃！）</text>
+
+  <rect x="400" y="264" width="444" height="40" rx="5" fill="#052e16" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="412" y="289" fill="#bbf7d0" font-family="'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="bold"><tspan fill="#4ade80">第 ⑤ 步 (救命环)：</tspan>唤醒 yield 跳入 finally: 100% 执行 await session.close()</text>
+
+  <text x="404" y="329" fill="#94a3b8" font-family="'Microsoft YaHei', sans-serif" font-size="11.5"><tspan fill="#f8fafc" font-weight="bold">第 ⑥ 步：</tspan>连接安全归还连接池后，HTTP 响应正式发回浏览器（4GB 服务器永不爆连接！）</text>
+</svg>

@@ -8,7 +8,9 @@
 
 ## 0. 零基础第 0 步：FastAPI 是靠什么规则自动猜出数据在哪个口袋里的？
 
-看这张「四口袋自动分拣图」，10 秒看穿 FastAPI 的底层分拣直觉：
+先看下面这张「四口袋自动分拣与 `Annotated` 三段式拆解总图」，10 秒看穿整章核心骨架：
+
+![FastAPI 四口袋参数分拣与 Annotated 语法显微镜图](./README.assets/diagram_four_pockets_and_annotated.svg)
 
 ```text
 一个请求飞过来： POST /books/42?page=1&keyword=threejs

@@ -10,7 +10,9 @@
 
 新手常问：*“我在函数最后 `return user_dict` 不就完事了吗？干嘛还要在头顶 `@app.post("/users", response_model=UserPublicOut)` 多写一个模型？”*
 
-想象工厂车间的**「出厂自动安检剪裁门」**：
+对照下面这张「出厂自动安检剪裁门与两大踩坑对比图」，一眼就能看穿它的安全价值：
+
+![出厂安检门 response_model 自动脱敏与经典踩坑图](./README.assets/diagram_response_gate_and_pitfalls.svg)
 
 ```text
   数据库刚存完/查出来的原始记录 raw_db_record：

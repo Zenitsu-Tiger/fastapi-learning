@@ -92,22 +92,9 @@ async def get_db_session() -> AsyncGenerator[MockAsyncDBSession, None]:
         await session.close()            # 【第 5 步】无论路由正常结束还是崩溃，必定回到这里关掉连接！
 ```
 
-对照完整生命周期图看（把这 6 步顺序看懂，你的后端内功直接追平 2 年 Python 工程师）：
+对照下面这张「子依赖鉴权树与 `yield + finally` 6 步精确执行顺序全图」（把这 6 步顺序看懂，你的后端内功直接追平 2 年 Python 工程师）：
 
-```text
-  ① 浏览器发起 GET /agent/tasks
-       │
-  ② FastAPI 执行 get_db_session()，创建好 session，跑到 `yield session` 原地暂停
-       │
-  ③ FastAPI 拿着吐出来的 session，运行你的路由函数 `await db.query_tasks(...)`
-       │
-  ④ 路由函数跑完 `return {...}`（或者倒霉在半路因为大模型超时抛了异常崩溃！）
-       │
-  ⑤ 【最关键一步！】在把响应发给浏览器之前，FastAPI 立刻唤醒暂停在 yield 处的 get_db_session，
-     跳进 `finally:` 代码块，稳稳执行 `await session.close()` 把连接归还给连接池！
-       │
-  ⑥ 连接安全回收完毕，HTTP JSON 响应正式发回浏览器！
-```
+![FastAPI Depends 子依赖鉴权链与 yield 6步生命周期图](./README.assets/diagram_depends_yield_lifecycle.svg)
 
 为什么一定要包一层 `try ... finally:`？
 因为如果第 ③ 步你的业务代码报错崩了，Python 会把那个异常扔回到暂停的 `yield` 这一行；有了 `finally:` 护体，哪怕天塌下来，`await session.close()` 都 **100% 保证执行**，你的 `4GB XANA` 服务器跑一年也绝不会因为连接池耗尽而死机！

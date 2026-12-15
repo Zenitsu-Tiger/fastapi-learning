@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 355" width="880" height="355">
+  <defs>
+    <marker id="kw-y" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+    </marker>
+    <marker id="kw-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#4ade80"/>
+    </marker>
+    <marker id="kw-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="880" height="355" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+  <text x="22" y="32" fill="#f1f5f9" font-family="'Microsoft YaHei', sans-serif" font-size="15.5" font-weight="bold">Agent 高频双语法解剖：① **kwargs 双星号字典解包  ② 列表推导式「从中间往两边读」</text>
+  <line x1="18" y1="45" x2="862" y2="45" stroke="#30363d" stroke-width="1"/>
+
+  <!-- 上半部：**kwargs 动态调工具流水线 -->
+  <rect x="20" y="56" width="840" height="128" rx="8" fill="#0d1117" stroke="#eab308" stroke-width="1.2"/>
+  <text x="36" y="79" fill="#fbbf24" font-family="'Microsoft YaHei', sans-serif" font-size="13" font-weight="bold">① 大模型 Tool Calling 为什么必用 ** 双星号解包？（把字典花括号拆成 key=value 参数）</text>
+
+  <rect x="36" y="94" width="232" height="72" rx="6" fill="#161b22" stroke="#475569"/>
+  <text x="48" y="115" fill="#94a3b8" font-family="'Microsoft YaHei', sans-serif" font-size="11.5">大模型吐回 JSON 字符串 → dict</text>
+  <text x="48" y="138" fill="#fde047" font-family="Consolas, monospace" font-size="11.5">args = {"roughness": 0.25,</text>
+  <text x="48" y="155" fill="#fde047" font-family="Consolas, monospace" font-size="11.5">        "metalness": 0.0}</text>
+
+  <line x1="268" y1="130" x2="310" y2="130" stroke="#fbbf24" stroke-width="2" marker-end="url(#kw-y)"/>
+
+  <rect x="314" y="94" width="224" height="72" rx="6" fill="#422006" stroke="#facc15" stroke-width="1.4"/>
+  <text x="328" y="117" fill="#fef08a" font-family="'Microsoft YaHei', sans-serif" font-size="12" font-weight="bold">你写的动态分发代码：</text>
+  <text x="328" y="145" fill="#4ade80" font-family="Consolas, monospace" font-size="13.5" font-weight="bold">calc_pbr( **args )</text>
+
+  <line x1="538" y1="130" x2="580" y2="130" stroke="#4ade80" stroke-width="2" marker-end="url(#kw-g)"/>
+
+  <rect x="584" y="94" width="260" height="72" rx="6" fill="#052e16" stroke="#22c55e" stroke-width="1.4"/>
+  <text x="596" y="116" fill="#86efac" font-family="'Microsoft YaHei', sans-serif" font-size="11.5">Python 解释器自动展开等价执行：</text>
+  <text x="596" y="140" fill="#bbf7d0" font-family="Consolas, monospace" font-size="12" font-weight="bold">calc_pbr(roughness=0.25,</text>
+  <text x="596" y="157" fill="#bbf7d0" font-family="Consolas, monospace" font-size="12" font-weight="bold">         metalness=0.0)</text>
+
+  <!-- 下半部：推导式阅读顺序 -->
+  <rect x="20" y="198" width="840" height="140" rx="8" fill="#0d1117" stroke="#38bdf8" stroke-width="1.2"/>
+  <text x="36" y="222" fill="#38bdf8" font-family="'Microsoft YaHei', sans-serif" font-size="13" font-weight="bold">② 列表推导式「三步阅读动线」：对标 TS 的 docs.filter(d =&gt; d.score &gt;= 0.8).map(d =&gt; d.title)</text>
+
+  <!-- 左块：步骤3 -->
+  <rect x="44" y="238" width="220" height="62" rx="6" fill="#172554" stroke="#3b82f6" stroke-width="1.4"/>
+  <text x="154" y="260" text-anchor="middle" fill="#93c5fd" font-family="'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="bold">第 ③ 眼看左边（相当于 .map）</text>
+  <text x="154" y="285" text-anchor="middle" fill="#f8fafc" font-family="Consolas, monospace" font-size="15" font-weight="bold">[  d["title"]</text>
+
+  <!-- 中块：步骤1 -->
+  <rect x="282" y="238" width="250" height="62" rx="6" fill="#422006" stroke="#facc15" stroke-width="1.6"/>
+  <text x="407" y="260" text-anchor="middle" fill="#fde047" font-family="'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="bold">第 ① 眼先看中间（数据源遍历）</text>
+  <text x="407" y="285" text-anchor="middle" fill="#fef08a" font-family="Consolas, monospace" font-size="15" font-weight="bold">for d in docs</text>
+
+  <!-- 右块：步骤2 -->
+  <rect x="550" y="238" width="286" height="62" rx="6" fill="#052e16" stroke="#22c55e" stroke-width="1.4"/>
+  <text x="693" y="260" text-anchor="middle" fill="#4ade80" font-family="'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="bold">第 ② 眼看右边（相当于 .filter）</text>
+  <text x="693" y="285" text-anchor="middle" fill="#bbf7d0" font-family="Consolas, monospace" font-size="15" font-weight="bold">if d["score"] &gt;= 0.8  ]</text>
+
+  <text x="44" y="323" fill="#94a3b8" font-family="'Microsoft YaHei', sans-serif" font-size="11.5">💡 把外层方括号 [ ] 换成花括号 { fn.__name__: fn for fn in tools } 就变成字典推导式，一行完成所有 Agent 工具注册！</text>
+</svg>

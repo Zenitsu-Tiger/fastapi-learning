@@ -27,7 +27,9 @@
 
 **一句话结论**　函数内部用的是 **`await` 异步非阻塞调用**（或纯内存秒算），一律写 **`async def`**；函数内部不得不调用**没有 `await` 的慢速同步阻塞库**（如 `time.sleep`、重度同步本地文件解析），**必须去掉 `async` 写成普通 `def`**！
 
-### 为什么？看这张「高速公路车道调度图」就永久记住了！
+### 为什么？看下面这张「双车道并发调度与生命周期全图」就永久记住了！
+
+![FastAPI 双车道并发调度与 lifespan 生命周期图](./README.assets/diagram_event_loop_vs_threadpool.svg)
 
 和 Node.js 一样，Python 的异步核心（`asyncio`）也是**单线程事件循环（Event Loop）**。但 FastAPI 做了一个比 Express 贴心得多的双车道设计：
 

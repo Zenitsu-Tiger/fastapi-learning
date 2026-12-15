@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 350" width="880" height="350">
+  <defs>
+    <marker id="el-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="el-y" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+    </marker>
+    <marker id="el-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#4ade80"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="880" height="350" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+  <text x="22" y="32" fill="#f1f5f9" font-family="'Microsoft YaHei', sans-serif" font-size="15.5" font-weight="bold">FastAPI 双车道并发调度图：为什么 async def 与普通 def 不能乱混？</text>
+  <line x1="18" y1="45" x2="862" y2="45" stroke="#30363d" stroke-width="1"/>
+
+  <!-- 左侧入口：uvicorn -->
+  <rect x="20" y="96" width="150" height="118" rx="8" fill="#0d1117" stroke="#64748b" stroke-width="1.4"/>
+  <text x="95" y="130" text-anchor="middle" fill="#f1f5f9" font-family="Consolas, monospace" font-size="14" font-weight="bold">uvicorn 网关</text>
+  <text x="95" y="154" text-anchor="middle" fill="#94a3b8" font-family="'Microsoft YaHei', sans-serif" font-size="11.5">监听 8000 端口</text>
+  <text x="95" y="176" text-anchor="middle" fill="#38bdf8" font-family="Consolas, monospace" font-size="11.5">main:app</text>
+  <text x="95" y="196" text-anchor="middle" fill="#64748b" font-family="'Microsoft YaHei', sans-serif" font-size="10.5">(识别路由是否带 async)</text>
+
+  <line x1="170" y1="125" x2="220" y2="105" stroke="#38bdf8" stroke-width="2" marker-end="url(#el-b)"/>
+  <line x1="170" y1="185" x2="220" y2="215" stroke="#fbbf24" stroke-width="2" marker-end="url(#el-y)"/>
+
+  <!-- 右上：车道 A async def -->
+  <rect x="226" y="56" width="634" height="106" rx="8" fill="#0d1117" stroke="#38bdf8" stroke-width="1.4"/>
+  <text x="242" y="79" fill="#38bdf8" font-family="'Microsoft YaHei', sans-serif" font-size="13" font-weight="bold">车道 A：async def 路由 ──► 直接跑在【主线程唯一单车道 (Event Loop)】</text>
+  <rect x="242" y="90" width="295" height="58" rx="6" fill="#052e16" stroke="#22c55e"/>
+  <text x="254" y="112" fill="#4ade80" font-family="'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="bold">✅ 内部用 await AsyncOpenAI / asyncpg</text>
+  <text x="254" y="133" fill="#bbf7d0" font-family="'Microsoft YaHei', sans-serif" font-size="11">遇到 await 主动进服务区让路，并发轻松扛上千请求</text>
+
+  <rect x="549" y="90" width="295" height="58" rx="6" fill="#2a0a0a" stroke="#dc2626"/>
+  <text x="561" y="112" fill="#fca5a5" font-family="'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="bold">❌ 大忌：在 async def 里调同步阻塞函数</text>
+  <text x="561" y="133" fill="#e2e8f0" font-family="'Microsoft YaHei', sans-serif" font-size="11">如 time.sleep(5)，单车道当场堵死，全站所有用户卡住！</text>
+
+  <!-- 右中：车道 B 普通 def -->
+  <rect x="226" y="174" width="634" height="90" rx="8" fill="#0d1117" stroke="#eab308" stroke-width="1.4"/>
+  <text x="242" y="198" fill="#fbbf24" font-family="'Microsoft YaHei', sans-serif" font-size="13" font-weight="bold">车道 B：普通 def 路由（不写 async） ──► FastAPI 自动派往【外部线程池 (默认 40 条备用车道)】</text>
+  <text x="242" y="224" fill="#fef08a" font-family="'Microsoft YaHei', sans-serif" font-size="11.5">✅ 适用场景：调用 PyMuPDF 同步解析大型 PDF、CPU 密集计算或无 await 的旧 SDK</text>
+  <text x="242" y="246" fill="#94a3b8" font-family="'Microsoft YaHei', sans-serif" font-size="11.5">原理：就算在工人线程里阻塞 3 秒，上面的主线程单车道 Event Loop 依然畅通无阻！</text>
+
+  <!-- 底部：lifespan 时间轴 -->
+  <rect x="20" y="276" width="840" height="58" rx="8" fill="#172554" stroke="#3b82f6" stroke-width="1.2"/>
+  <text x="36" y="300" fill="#93c5fd" font-family="'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="bold">lifespan 生命周期三段式：</text>
+  <text x="210" y="300" fill="#4ade80" font-family="Consolas, monospace" font-size="12" font-weight="bold">[① 启动时: 初始化 Redis/DB 连接池]</text>
+  <text x="454" y="300" fill="#fde047" font-family="Consolas, monospace" font-size="12" font-weight="bold">──► yield (暂停并开门接客) ──►</text>
+  <text x="666" y="300" fill="#fca5a5" font-family="Consolas, monospace" font-size="12" font-weight="bold">[② Ctrl+C 关机: 安全关闭连接池]</text>
+  <text x="36" y="322" fill="#cbd5e1" font-family="'Microsoft YaHei', sans-serif" font-size="11">依靠同一个函数里的 yield 分界，彻底替代已废弃的 @app.on_event("startup")，无需满天飞全局变量。</text>
+</svg>
