@@ -17,6 +17,16 @@
    - 类名跟 TS 一样用大驼峰：`class MaterialPatch:`
    - **函数名、变量名、字段名一律用下划线 `snake_case`**（`build_pbr_uniforms`、`page_size`），不要写成 JS 的小驼峰 `buildPbrUniforms`。
    - 空值不叫 `null` / `undefined`，统一只有 **`None`**；布尔值首字母必须大写：**`True` / `False`**。
+3. **半年前 `python-learning` 基础语法 30 秒唤醒卡（看完这张表，旧仓库彻底不用回翻）**：
+
+| 你写了 6 年的 JS / TS | Python 等价写法 | 一句话提醒 |
+| :--- | :--- | :--- |
+| `` `你好 ${name}` `` | `f"你好 {name}"` | 字符串引号前加 `f`，里面直接写 `{变量}`（千万别在 FastAPI 路由路径前加 `f`！） |
+| `else if (a && !b \|\| c)` | `elif a and not b or c:` | 没有括号，逻辑词直接写英文单词 `and` / `or` / `not` |
+| `arr.push(x)` / `arr.length` | `arr.append(x)` / `len(arr)` | 判断元素在不在数组/字典里直接写：`if x in arr:` |
+| `for (const item of arr)` | `for item in arr:` | 需要拿下标时写：`for idx, item in enumerate(arr):` |
+| `constructor(x) { this.x = x }` | `def __init__(self, x): self.x = x` | 类方法的第 1 个参数永远显式写 `self`（对应 JS 的 `this`），继承调父类写 `super().__init__()` |
+| `try {} catch (e) {} finally {}` | `try: ... except ValueError as e: ... finally: ...` | `catch` 在 Python 里叫 `except`，抛出异常叫 `raise`（对应 `throw`） |
 
 ---
 
