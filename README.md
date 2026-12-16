@@ -1,10 +1,10 @@
-# FastAPI × Python AI 工程核心速通笔记（毕业精简版）
+# FastAPI × Python AI 工程核心深度图解笔记（零黑盒精修版）
 
 > **仓库定位**：面向有 6 年 TypeScript / Node / Three.js 全栈经验开发者的 **「零黑盒」Python AI 语法桥梁与 FastAPI 核心机制深度图解库**。拒绝默认你背熟 Python 冷门语法糖——所有陌生符号（`dict/tuple/set`、`TypedDict` vs `BaseModel`、`@decorator`、`@wraps`、`*args/**kwargs`、`Annotated`、`pathlib.Path /` 重载、`Depends + yield` 后台代调、`SSE` 流式半包切分）均配备 **1:1 前端代码对照 + 13 张暗黑风 SVG 矢量解剖图 + 费曼通关题库**。
 
 ---
 
-## 推荐 90 分钟通关路线（按序阅读实操即可正式毕业）
+## 循序渐进 6 步零黑盒精修路线（不赶时间，每章彻底吃透再进下一关）
 
 | 顺序 | 章节目录 | 核心攻克目标 | 运行方式 |
 | :---: | :--- | :--- | :--- |

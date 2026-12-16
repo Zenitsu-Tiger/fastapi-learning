@@ -68,10 +68,39 @@
 | **`TypedDict`** | **纯 TypeScript `interface`** | **还是普通 `dict`**（无专属方法） | **`d["key"]`**（禁用点号！） | ❌ **不拦**（仅编辑器提示） | 程序**内部**高频传状态（如 `LangGraph` `State`） |
 | **`Pydantic BaseModel`** | **`class` + TS + `Zod` 校验** | **`BaseModel` 类实例对象** | **`obj.key`** | ✅ **严格拦截 + 自动强转** | **外部边界**：FastAPI 收发数据、校验大模型 JSON |
 
-**`Pydantic BaseModel` 在 AI Agent 开发里最值钱的 3 个内置绝招**（看 `main.py` 第 77~80 行）：
-1. **`patch.model_dump()`**：把类实例一键打回普通 Python 字典 `{'roughness': 0.25, 'metalness': 0.0}`。
-2. **`MaterialPatch.model_validate_json(json_str)`**：把大模型吐出来的 JSON 字符串一步校验并转成强类型实例。
-3. **`MaterialPatch.model_json_schema()`**：**AI 开发王炸功能！** 免手写几十行大模型 Function Calling JSON Schema 描述，一行调用自动吐出标准 Schema！
+### ③ `Pydantic BaseModel` 在 AI Agent 开发里最值钱的 3 个内置方法（真实报文拆解，拒绝空喊口号！）
+
+先注意一个细节：**第 1 个方法是用小写实例 `patch.` 调的（手里已经有对象了）；第 2、3 个方法是用大写类名 `MaterialPatch.` 直接调的（相当于 JS `class` 的 `static` 静态方法，手里还没有对象！）**。
+
+为什么写大模型工具调用（Function Calling）离不开它们？因为云端大模型看不见你的 Python 代码，跟大模型配合一共就 **「一去（发填空说明书）、一回（收 JSON 字符串并安检）、一转（变字典喂给本地函数）」** 三步：
+
+#### 1. 【一去】`MaterialPatch.model_json_schema()` —— 免手抄 20 行恶心说明书，一键印出大模型填空表
+- **没有它有多痛苦**：想让 DeepSeek / GPT 帮你调 `roughness` 和 `metalness`，OpenAI 接口规范强迫你必须传下面这么一大坨嵌套格式（叫 **JSON Schema**），拼错一个英文单词接口直接报 `400`：
+  ```json
+  {
+    "title": "MaterialPatch",
+    "type": "object",
+    "properties": {
+      "roughness": { "default": 0.4, "description": "粗糙度 0~1", "maximum": 1.0, "minimum": 0.0, "type": "number" },
+      "metalness": { "anyOf": [{"maximum": 1.0, "minimum": 0.0, "type": "number"}, {"type": "null"}], "default": null, "description": "金属度(可选)" }
+    }
+  }
+  ```
+- **有了它有多爽**：你只要写好上面 3 行 `class MaterialPatch(BaseModel):`，调一句 **`MaterialPatch.model_json_schema()`**，**它当场自动生成并返回上面这一整坨标准字典**，直接塞进大模型请求的 `tools` 参数里完事！
+
+#### 2. 【一回】`MaterialPatch.model_validate_json(json_str)` —— 等于 `JSON.parse()` + `Zod` 安检门二合一！
+- **大模型吐回来的到底是什么**：用户说“调成哑光纸盒”，大模型通过网络给你返回的**不是对象，而是一串原始字符串（`str`）**：
+  ```python
+  raw_json_str = '{"roughness": "0.82", "metalness": 0.0}'  # 注意大模型偶尔还会把数字写成字符串 "0.82"，甚至幻觉乱传 999！
+  ```
+- **调一句 `patch = MaterialPatch.model_validate_json(raw_json_str)` 同时干完 3 件事**：
+  1. 自动解析这串 JSON 字符串（省得你先调 `json.loads`）；
+  2. 自动过 `0.0 ~ 1.0` 安检门（把字符串 `"0.82"` 智能强转成浮点数 `0.82`；如果大模型发疯传了 `999`，当场抛错拦截，不会污染你的 Three.js 场景！）；
+  3. 直接吐给你强类型的类实例 `patch`，让你爽快用点号 `patch.roughness` 读取！
+
+#### 3. 【一转】`patch.model_dump()` —— 把类实例一键打回普通字典 `dict`（见 `main.py` 第 78~85 行）
+- **输入**：`patch` 类实例对象；
+- **输出**：普通 Python 字典 `{'roughness': 0.25, 'metalness': 0.0}` —— 方便紧接着在下一行用双星号 **`**patch_dict`** 拆包塞进本地工具函数 `build_pbr_uniforms(**patch_dict)`！
 
 ---
 
