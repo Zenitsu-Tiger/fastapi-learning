@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 430" width="880" height="430">
+  <defs>
+    <marker id="ev-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="ev-y" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+    </marker>
+    <marker id="ev-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#4ade80"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="880" height="430" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+  <text x="22" y="32" fill="#f1f5f9" font-family="'Microsoft YaHei', sans-serif" font-size="15.5" font-weight="bold">Python 容器与并发两大心智图：① list vs tuple 只读边界  ② await 协程挂起与非阻塞进程时间轴</text>
+  <line x1="18" y1="45" x2="862" y2="45" stroke="#30363d" stroke-width="1"/>
+
+  <!-- 上半部：list vs tuple -->
+  <rect x="20" y="56" width="840" height="142" rx="8" fill="#0d1117" stroke="#38bdf8" stroke-width="1.2"/>
+  <text x="36" y="79" fill="#38bdf8" font-family="'Microsoft YaHei', sans-serif" font-size="13" font-weight="bold">① JS Array 在 Python 里的两大分身：看括号形状 1 秒识别可变性</text>
+
+  <!-- 左：list -->
+  <rect x="36" y="92" width="388" height="92" rx="6" fill="#161b22" stroke="#3b82f6" stroke-width="1.3"/>
+  <text x="50" y="114" fill="#93c5fd" font-family="Consolas, monospace" font-size="13" font-weight="bold">列表 list: docs = ["白卡纸", "烫金"]   # 方括号 [ ]</text>
+  <text x="50" y="137" fill="#e2e8f0" font-family="'Microsoft YaHei', sans-serif" font-size="11.5">• 对标 JS 普通 Array：随时 docs.append(...) / docs[0] = "新值"</text>
+  <text x="50" y="158" fill="#fca5a5" font-family="'Microsoft YaHei', sans-serif" font-size="11.5">• 不可当 dict 的 Key（内容可变，无法计算固定哈希值）</text>
+
+  <!-- 右：tuple -->
+  <rect x="444" y="92" width="400" height="92" rx="6" fill="#052e16" stroke="#22c55e" stroke-width="1.3"/>
+  <text x="458" y="114" fill="#86efac" font-family="Consolas, monospace" font-size="13" font-weight="bold">元组 tuple: pos = (10.0, 20.0, 30.0)   # 圆括号 ( )</text>
+  <text x="458" y="137" fill="#bbf7d0" font-family="'Microsoft YaHei', sans-serif" font-size="11.5">• 对标 Object.freeze([...])：运行时彻底焊死只读！可当 dict 的 Key</text>
+  <text x="458" y="158" fill="#fde047" font-family="'Microsoft YaHei', sans-serif" font-size="11.5">• ⚠️ 单元素元组必加尾巴逗号：(0.25,) 是元组，(0.25) 只是普通数字！</text>
+
+  <!-- 下半部：try + await + finally 并发时间轴 -->
+  <rect x="20" y="212" width="840" height="202" rx="8" fill="#0d1117" stroke="#eab308" stroke-width="1.2"/>
+  <text x="36" y="235" fill="#fbbf24" font-family="'Microsoft YaHei', sans-serif" font-size="13" font-weight="bold">② try: return await fn() finally: 到底谁按住了代码？进程卡死了吗？（以 asyncio.gather 并发为例）</text>
+
+  <!-- 任务 A 轨道 -->
+  <text x="36" y="275" fill="#93c5fd" font-family="Consolas, monospace" font-size="12" font-weight="bold">协程 A ("咖啡盒")</text>
+  <rect x="166" y="256" width="110" height="30" rx="4" fill="#172554" stroke="#3b82f6"/>
+  <text x="221" y="275" text-anchor="middle" fill="#e2e8f0" font-family="Consolas, monospace" font-size="11">进 try 撞上 await</text>
+
+  <rect x="280" y="256" width="380" height="30" rx="4" fill="#1e293b" stroke="#64748b" stroke-dasharray="5,3"/>
+  <text x="470" y="275" text-anchor="middle" fill="#fde047" font-family="'Microsoft YaHei', sans-serif" font-size="11.5">⏸️ await 按住协程 A 自身暂停等 IO (50ms)，让出 CPU 控制权！</text>
+
+  <rect x="664" y="256" width="178" height="30" rx="4" fill="#052e16" stroke="#22c55e"/>
+  <text x="753" y="275" text-anchor="middle" fill="#86efac" font-family="Consolas, monospace" font-size="11" font-weight="bold">醒来 → finally 掐表 → return</text>
+
+  <!-- CPU 切换箭头 -->
+  <path d="M 255 286 L 285 314" stroke="#fbbf24" stroke-width="1.8" fill="none" marker-end="url(#ev-y)"/>
+  <text x="292" y="305" fill="#fbbf24" font-family="'Microsoft YaHei', sans-serif" font-size="10.5">0.01ms 进程零阻塞切走！</text>
+
+  <!-- 任务 B 轨道 -->
+  <text x="36" y="335" fill="#c4b5fd" font-family="Consolas, monospace" font-size="12" font-weight="bold">协程 B ("外卖袋")</text>
+  <rect x="190" y="316" width="110" height="30" rx="4" fill="#2e1065" stroke="#a855f7"/>
+  <text x="245" y="335" text-anchor="middle" fill="#f3e8ff" font-family="Consolas, monospace" font-size="11">立刻启动撞上 await</text>
+
+  <rect x="304" y="316" width="366" height="30" rx="4" fill="#1e293b" stroke="#64748b" stroke-dasharray="5,3"/>
+  <text x="487" y="335" text-anchor="middle" fill="#cbd5e1" font-family="'Microsoft YaHei', sans-serif" font-size="11.5">⏸️ 与协程 A 同时在后台等数据库响应（FastAPI 还能继续接新请求）</text>
+
+  <rect x="674" y="316" width="168" height="30" rx="4" fill="#052e16" stroke="#22c55e"/>
+  <text x="758" y="335" text-anchor="middle" fill="#86efac" font-family="Consolas, monospace" font-size="11" font-weight="bold">醒来 → finally → return</text>
+
+  <!-- 时间刻度与核心结论 -->
+  <line x1="166" y1="364" x2="842" y2="364" stroke="#475569" stroke-width="1.2" marker-end="url(#ev-b)"/>
+  <text x="166" y="381" fill="#94a3b8" font-family="Consolas, monospace" font-size="11">t = 0ms</text>
+  <text x="664" y="381" fill="#4ade80" font-family="Consolas, monospace" font-size="11" font-weight="bold">t ≈ 50ms (两项任务并发总耗时仅 50ms！)</text>
+  <text x="36" y="402" fill="#e2e8f0" font-family="'Microsoft YaHei', sans-serif" font-size="11.5">🔑 铁律：按住当前分支不进 finally 的是 await（不是 try）！它只暂停当前协程流水线，进程内其他代码块照常并发狂飙！</text>
+</svg>

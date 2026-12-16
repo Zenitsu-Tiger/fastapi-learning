@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 410" width="880" height="410">
+  <defs>
+    <marker id="dec-y" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+    </marker>
+    <marker id="dec-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="dec-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#4ade80"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="880" height="410" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+  <text x="22" y="32" fill="#f1f5f9" font-family="'Microsoft YaHei', sans-serif" font-size="15.5" font-weight="bold">Python 装饰器 (@decorator) 洋葱模型与 *args / **kwargs 万能参数透传解剖图</text>
+  <line x1="18" y1="45" x2="862" y2="45" stroke="#30363d" stroke-width="1"/>
+
+  <!-- 上半部：洋葱包裹执行流 -->
+  <rect x="20" y="56" width="840" height="162" rx="8" fill="#0d1117" stroke="#38bdf8" stroke-width="1.2"/>
+  <text x="36" y="79" fill="#38bdf8" font-family="'Microsoft YaHei', sans-serif" font-size="13" font-weight="bold">① @log_tool_time 洋葱包裹真相：对标前端高阶函数 const fn = withTimer(rawFn)（如 debounce 防抖包装）</text>
+
+  <!-- 调用方 -->
+  <rect x="34" y="96" width="200" height="104" rx="6" fill="#161b22" stroke="#475569"/>
+  <text x="46" y="118" fill="#94a3b8" font-family="'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="bold">外部调用者：</text>
+  <text x="46" y="140" fill="#fde047" font-family="Consolas, monospace" font-size="11.5">build_pbr_uniforms(</text>
+  <text x="46" y="157" fill="#fde047" font-family="Consolas, monospace" font-size="11.5">  0.25, metalness=0.0</text>
+  <text x="46" y="174" fill="#fde047" font-family="Consolas, monospace" font-size="11.5">)</text>
+  <text x="46" y="192" fill="#64748b" font-family="'Microsoft YaHei', sans-serif" font-size="10.5">以为调原函数，实际撞进 wrapper</text>
+
+  <line x1="234" y1="132" x2="274" y2="132" stroke="#fbbf24" stroke-width="2" marker-end="url(#dec-y)"/>
+  <line x1="274" y1="168" x2="238" y2="168" stroke="#4ade80" stroke-width="2" marker-end="url(#dec-g)"/>
+
+  <!-- 外层洋葱皮 wrapper -->
+  <rect x="278" y="92" width="564" height="114" rx="8" fill="#172554" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="294" y="113" fill="#93c5fd" font-family="Consolas, monospace" font-size="12" font-weight="bold">外层包装壳 wrapper(*args, **kwargs)   [ @wraps(fn) 保住原函数名 __name__ ]</text>
+
+  <!-- 前置按下秒表 -->
+  <rect x="294" y="124" width="156" height="68" rx="6" fill="#0d1117" stroke="#60a5fa"/>
+  <text x="304" y="144" fill="#38bdf8" font-family="'Microsoft YaHei', sans-serif" font-size="11" font-weight="bold">Step A: 前置掐表</text>
+  <text x="304" y="163" fill="#e2e8f0" font-family="Consolas, monospace" font-size="11">start =</text>
+  <text x="304" y="179" fill="#fde047" font-family="Consolas, monospace" font-size="11">time.perf_counter()</text>
+
+  <line x1="450" y1="158" x2="480" y2="158" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#dec-b)"/>
+
+  <!-- 内层原函数 -->
+  <rect x="484" y="124" width="174" height="68" rx="6" fill="#052e16" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="494" y="144" fill="#4ade80" font-family="'Microsoft YaHei', sans-serif" font-size="11" font-weight="bold">Step B: 透传执行真身</text>
+  <text x="494" y="163" fill="#bbf7d0" font-family="Consolas, monospace" font-size="11" font-weight="bold">result = fn(</text>
+  <text x="494" y="179" fill="#bbf7d0" font-family="Consolas, monospace" font-size="11" font-weight="bold">  *args, **kwargs)</text>
+
+  <line x1="658" y1="158" x2="688" y2="158" stroke="#4ade80" stroke-width="1.8" marker-end="url(#dec-g)"/>
+
+  <!-- 后置算耗时返回 -->
+  <rect x="692" y="124" width="136" height="68" rx="6" fill="#0d1117" stroke="#4ade80"/>
+  <text x="702" y="144" fill="#86efac" font-family="'Microsoft YaHei', sans-serif" font-size="11" font-weight="bold">Step C: 算耗时返回</text>
+  <text x="702" y="163" fill="#e2e8f0" font-family="Consolas, monospace" font-size="10.5">(now-start)*1000</text>
+  <text x="702" y="179" fill="#4ade80" font-family="Consolas, monospace" font-size="11" font-weight="bold">return result</text>
+
+  <!-- 下半部：*args 与 **kwargs 万能收发室 -->
+  <rect x="20" y="232" width="840" height="162" rx="8" fill="#0d1117" stroke="#eab308" stroke-width="1.2"/>
+  <text x="36" y="255" fill="#fbbf24" font-family="'Microsoft YaHei', sans-serif" font-size="13" font-weight="bold">② 为什么必写 (*args, **kwargs)？—— 通吃 Python 两种传参姿势的「万能快递收发室」</text>
+
+  <!-- 输入混合参数 -->
+  <rect x="36" y="272" width="234" height="92" rx="6" fill="#161b22" stroke="#475569"/>
+  <text x="48" y="293" fill="#e2e8f0" font-family="'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="bold">Python 调用函数支持混传两种参数：</text>
+  <text x="48" y="317" fill="#38bdf8" font-family="Consolas, monospace" font-size="12">① 按位置传: 0.25</text>
+  <text x="48" y="340" fill="#fde047" font-family="Consolas, monospace" font-size="12">② 指名道姓: metalness=0.0</text>
+
+  <line x1="270" y1="318" x2="310" y2="318" stroke="#fbbf24" stroke-width="2" marker-end="url(#dec-y)"/>
+
+  <!-- 接收时打包 -->
+  <rect x="314" y="272" width="256" height="92" rx="6" fill="#422006" stroke="#facc15" stroke-width="1.4"/>
+  <text x="326" y="293" fill="#fef08a" font-family="Consolas, monospace" font-size="11.5" font-weight="bold">def wrapper(*args, **kwargs): 【打包收件】</text>
+  <text x="326" y="318" fill="#93c5fd" font-family="Consolas, monospace" font-size="12">args   = (0.25,)            # 元组</text>
+  <text x="326" y="341" fill="#fde047" font-family="Consolas, monospace" font-size="12">kwargs = {"metalness": 0.0} # 字典</text>
+
+  <line x1="570" y1="318" x2="610" y2="318" stroke="#4ade80" stroke-width="2" marker-end="url(#dec-g)"/>
+
+  <!-- 转发时拆包 -->
+  <rect x="614" y="272" width="230" height="92" rx="6" fill="#052e16" stroke="#22c55e" stroke-width="1.4"/>
+  <text x="626" y="293" fill="#86efac" font-family="Consolas, monospace" font-size="11.5" font-weight="bold">fn(*args, **kwargs) 【原样拆包派件】</text>
+  <text x="626" y="318" fill="#bbf7d0" font-family="Consolas, monospace" font-size="12">自动还原成:</text>
+  <text x="626" y="341" fill="#f8fafc" font-family="Consolas, monospace" font-size="12" font-weight="bold">fn(0.25, metalness=0.0)</text>
+
+  <text x="36" y="383" fill="#94a3b8" font-family="'Microsoft YaHei', sans-serif" font-size="11.5">💡 前端类比：JS 只需写 (...args) =&gt; fn(...args)，因为 JS 没有 key=val 具名传参语法；Python 有位置+具名两种传参，所以拆成 *args 和 **kwargs 两路收发！</text>
+</svg>

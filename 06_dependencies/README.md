@@ -36,6 +36,38 @@
 
 这就是“依赖注入”的全部真相：**你只管在参数列表里“点菜（声明依赖谁）”，FastAPI 负责在后台把菜炒好端到你嘴边（自动调用并注入返回值）**！
 
+### 🔬 语法显微镜：为什么整个 `main.py` 搜不到一处 `get_db_session()` 调用？`self` 又是干嘛的？
+
+读本章 `main.py` 时，有两个地方最容易让前端老手满头问号：① 全篇定义了 4 个依赖函数，却没有任何一行代码加括号 `()` 去调用它们；② 第 52~64 行 `class MockAsyncDBSession:` 里每个方法第 1 个参数都写了个 `self`，调用时却不传它！
+
+先看这张解剖图，把这两个底层机关彻底看穿：
+
+![第 06 章 Depends 后台自动代调机制与 Python class 显式 self 显微镜图](./README.assets/diagram_ioc_and_python_class.svg)
+
+1. **谁在调用依赖函数？（控制反转 IoC）**：
+   - 你写 `Depends(pagination_params)` 时，传进去的是**不带括号的函数本体**（就像给餐厅递菜单）。
+   - 每当有浏览器请求打到 `/agent/tasks`，FastAPI 引擎看到你的参数列表里有 `Depends(...)`，就会**在后台替你自动加上括号调用 `await pagination_params(...)`、`await get_current_user(...)`**，再把跑出来的结果塞进你的 `page_cfg` 和 `user` 参数里！
+2. **第 20、46、76 行的 `XxxDep = Annotated[...]` 是什么语法？**
+   - 它叫**类型别名（Type Alias）**，**1:1 等于你在 TypeScript 里写的 `type PaginationDep = ...`**！把一长串 `Annotated[dict[str, int], Depends(pagination_params)]` 浓缩成一个清爽的单词 `PaginationDep`，以后 30 个路由直接写 `page_cfg: PaginationDep` 即可复用！
+3. **逐行拆穿第 52~64 行的 Python `class` 语法（对标 JS `class`）**：
+   ```python
+   class MockAsyncDBSession:
+       def __init__(self) -> None:                  # ① 构造函数 = JS 的 constructor()
+           self.closed = False                      # ② self.closed = JS 的 this.closed
+
+       async def query_tasks(self, user_id: str, limit: int, offset: int) -> list[dict[str, Any]]:
+           return [
+               {"task_id": i, "owner": user_id, "type": "3d_pbr_render"}
+               for i in range(offset + 1, offset + min(limit, 3) + 1)  # ③ 左闭右开区间 range
+           ]
+   ```
+   - **为什么定义 `query_tasks(self, user_id, limit, offset)` 写了 4 个参数，第 88 行调用 `await db.query_tasks(user_id=..., limit=..., offset=...)` 却只传了 3 个参数？！**
+     - 因为在 JS 里，`this` 是隐式藏在函数肚子里的；而 **Python 规定类的所有实例方法，第 1 个参数必须显式写出来接住当前实例，名字约定俗成叫 `self`**！
+     - 当你用点号调用 `db.query_tasks(a, b, c)` 时，Python 解释器会在底层自动把点号左边的实例 `db` 塞进第 1 个参数 `self` 里（变成 `MockAsyncDBSession.query_tasks(db, a, b, c)`），所以你调用时只需要传后面 3 个业务参数！
+   - **`range(起点, 终点)` 是什么？**
+     - Python 生成连续整数序列的内置工具（比如代替 JS 冗长的 `for (let i = 1; i < 4; i++)`）。
+     - **⚠️ 必记区间规则**：和 JS 的 `Array.slice(start, end)` 一样，`range(start, stop)` 是 **【左闭右开 `[start, stop)`】—— 包含起点，不包含终点**！例如 `range(1, 4)` 吐出来的是 `1, 2, 3`（不含 `4`），所以第 59 行末尾才写了 `+ 1`；而 `min(limit, 3)` 就是 `Math.min(limit, 3)`。
+
 ---
 
 ## 1. 模式一：公共参数抽离（对应 `main.py` 第 11~19 行）
@@ -101,16 +133,20 @@ async def get_db_session() -> AsyncGenerator[MockAsyncDBSession, None]:
 
 ---
 
-## 🎯 本章通关自检
+## 🎯 本章通关自检（5 题全量验收）
 
-1. 写依赖声明时，应该是 `Depends(get_db_session)` 还是 `Depends(get_db_session())`？
+1. 写依赖声明时，应该是 `Depends(get_db_session)` 还是 `Depends(get_db_session())`？真正加括号调用它的人是谁？
 2. 参数声明 `user_token: Annotated[str, Header()]` 会自动去 HTTP 请求头里找叫什么名字的 Header？
 3. 在 `get_db_session` 里，如果业务路由函数执行到一半抛出了 `ZeroDivisionError` 崩溃，`finally:` 里的 `await session.close()` 还会执行吗？
+4. 在 Python `class` 中定义了 `def calc(self, w: int, h: int): ...`，实例化 `box = Box()` 后调用 `box.calc(...)` 时需要传几个参数？`self` 对应 JS 里的什么？
+5. `list(range(1, 5))` 生成出来的列表里包含哪几个数字？包含 `5` 吗？
 
 <details>
 <summary>👉 点击核对答案</summary>
 
-1. 必须是 `Depends(get_db_session)`（不带括号！传函数引用本身，让 FastAPI 在每次请求到来时调用它）。
+1. 必须是 `Depends(get_db_session)`（不带括号！传函数引用本身）；真正加括号调用它的是 **FastAPI 依赖注入引擎**（在每次 HTTP 请求到达时自动代调）。
 2. 会自动把下划线转为横杠，去请求头里找 `User-Token`（HTTP Header 不区分大小写，`user-token` 同样能匹配）。
 3. **一定会执行！** 这正是 `yield` 搭配 `try...finally` 的核心价值——无论路由正常返回还是异常崩溃，都保证释放数据库连接。
+4. 只需要传 **2 个参数**（如 `box.calc(10, 20)`）；`self` 对应 JS 里的 `this`，Python 会自动把点号左边的 `box` 实例作为第 1 个参数传给 `self`。
+5. 生成 `[1, 2, 3, 4]`，**不包含 `5`**（`range(start, stop)` 是左闭右开区间 `[start, stop)`，同 JS 的 `.slice(1, 5)`）。
 </details>

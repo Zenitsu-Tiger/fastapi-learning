@@ -1,6 +1,6 @@
 # FastAPI × Python AI 工程核心速通笔记（毕业精简版）
 
-> **仓库定位**：面向有 6 年 TypeScript / Node 全栈经验开发者的 **Python AI 语法桥梁与 FastAPI 核心机制精炼库**。摒弃冗长的新闻 CRUD 重复练习，6 个独立可运行章节直击 AI Agent 全栈网关开发核心。
+> **仓库定位**：面向有 6 年 TypeScript / Node / Three.js 全栈经验开发者的 **「零黑盒」Python AI 语法桥梁与 FastAPI 核心机制深度图解库**。拒绝默认你背熟 Python 冷门语法糖——所有陌生符号（`dict/tuple/set`、`TypedDict` vs `BaseModel`、`@decorator`、`@wraps`、`*args/**kwargs`、`Annotated`、`pathlib.Path /` 重载、`Depends + yield` 后台代调、`SSE` 流式半包切分）均配备 **1:1 前端代码对照 + 13 张暗黑风 SVG 矢量解剖图 + 费曼通关题库**。
 
 ---
 

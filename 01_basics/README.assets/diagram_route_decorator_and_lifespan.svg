@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 390" width="880" height="390">
+  <defs>
+    <marker id="rt-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="rt-y" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+    </marker>
+    <marker id="rt-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#4ade80"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="880" height="390" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+  <text x="22" y="32" fill="#f1f5f9" font-family="'Microsoft YaHei', sans-serif" font-size="15.5" font-weight="bold">第 01 章语法显微镜：① @app.get("/") 带参装饰器登记真相  ② lifespan + app.state 托管闭环</text>
+  <line x1="18" y1="45" x2="862" y2="45" stroke="#30363d" stroke-width="1"/>
+
+  <!-- 上半部：@app.get("/") 路由登记 vs 请求触发 -->
+  <rect x="20" y="56" width="840" height="152" rx="8" fill="#0d1117" stroke="#38bdf8" stroke-width="1.2"/>
+  <text x="36" y="79" fill="#38bdf8" font-family="'Microsoft YaHei', sans-serif" font-size="13" font-weight="bold">① 为什么文件里没写 root()，浏览器一访问却能跑？（1:1 对标 Express 的 app.get("/", root)）</text>
+
+  <rect x="36" y="94" width="236" height="96" rx="6" fill="#161b22" stroke="#475569"/>
+  <text x="48" y="115" fill="#94a3b8" font-family="'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="bold">【启动阶段】你写的装饰器：</text>
+  <text x="48" y="138" fill="#fde047" font-family="Consolas, monospace" font-size="12.5" font-weight="bold">@app.get("/")</text>
+  <text x="48" y="158" fill="#93c5fd" font-family="Consolas, monospace" font-size="12.5">async def root(): ...</text>
+  <text x="48" y="178" fill="#64748b" font-family="'Microsoft YaHei', sans-serif" font-size="10.5">⚠️ 此时 root 内部一行都没跑！</text>
+
+  <line x1="272" y1="142" x2="314" y2="142" stroke="#fbbf24" stroke-width="2" marker-end="url(#rt-y)"/>
+
+  <rect x="318" y="94" width="256" height="96" rx="6" fill="#422006" stroke="#facc15" stroke-width="1.4"/>
+  <text x="330" y="115" fill="#fef08a" font-family="'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="bold">FastAPI 内部路由字典登记：</text>
+  <text x="330" y="139" fill="#fde047" font-family="Consolas, monospace" font-size="11.5">app.routes["GET /"] = root</text>
+  <text x="330" y="162" fill="#e2e8f0" font-family="'Microsoft YaHei', sans-serif" font-size="11">等价于 Node/Express 写法：</text>
+  <text x="330" y="180" fill="#86efac" font-family="Consolas, monospace" font-size="11.5">app.get("/", async () =&gt; ...)</text>
+
+  <line x1="574" y1="142" x2="616" y2="142" stroke="#4ade80" stroke-width="2" marker-end="url(#rt-g)"/>
+
+  <rect x="620" y="94" width="224" height="96" rx="6" fill="#052e16" stroke="#22c55e" stroke-width="1.4"/>
+  <text x="632" y="115" fill="#86efac" font-family="'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="bold">【请求阶段】浏览器访问 GET /</text>
+  <text x="632" y="139" fill="#bbf7d0" font-family="'Microsoft YaHei', sans-serif" font-size="11.5">uvicorn 查路由表找到 root，</text>
+  <text x="632" y="159" fill="#f8fafc" font-family="Consolas, monospace" font-size="12" font-weight="bold">自动加括号 await root()</text>
+  <text x="632" y="179" fill="#bbf7d0" font-family="'Microsoft YaHei', sans-serif" font-size="11">把返回的 dict 自动转成 JSON！</text>
+
+  <!-- 下半部：@asynccontextmanager + app.state -->
+  <rect x="20" y="222" width="840" height="152" rx="8" fill="#0d1117" stroke="#eab308" stroke-width="1.2"/>
+  <text x="36" y="245" fill="#fbbf24" font-family="'Microsoft YaHei', sans-serif" font-size="13" font-weight="bold">② @asynccontextmanager + lifespan=lifespan（不加括号传引用！）+ app.state 全局储物柜</text>
+
+  <rect x="36" y="260" width="252" height="96" rx="6" fill="#172554" stroke="#3b82f6"/>
+  <text x="48" y="282" fill="#93c5fd" font-family="'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="bold">1. 开机自动进 yield 上半场</text>
+  <text x="48" y="305" fill="#fde047" font-family="Consolas, monospace" font-size="11.5">app.state.started_at = ...</text>
+  <text x="48" y="326" fill="#cbd5e1" font-family="'Microsoft YaHei', sans-serif" font-size="11">app.state 是挂在 app 身上的</text>
+  <text x="48" y="343" fill="#cbd5e1" font-family="'Microsoft YaHei', sans-serif" font-size="11">全局储物柜（装连接池/客户端）</text>
+
+  <line x1="288" y1="308" x2="326" y2="308" stroke="#38bdf8" stroke-width="2" marker-end="url(#rt-b)"/>
+
+  <rect x="330" y="260" width="234" height="96" rx="6" fill="#422006" stroke="#facc15"/>
+  <text x="342" y="282" fill="#fde047" font-family="Consolas, monospace" font-size="12" font-weight="bold">2. yield 原地暂停，开门接客</text>
+  <text x="342" y="306" fill="#fef08a" font-family="'Microsoft YaHei', sans-serif" font-size="11.5">服务运行期间（几小时~几个月）</text>
+  <text x="342" y="326" fill="#e2e8f0" font-family="'Microsoft YaHei', sans-serif" font-size="11">lifespan 就停在 yield 这一行，</text>
+  <text x="342" y="343" fill="#e2e8f0" font-family="'Microsoft YaHei', sans-serif" font-size="11">各路由随时读 app.state 拿连接池</text>
+
+  <line x1="564" y1="308" x2="602" y2="308" stroke="#4ade80" stroke-width="2" marker-end="url(#rt-g)"/>
+
+  <rect x="606" y="260" width="238" height="96" rx="6" fill="#052e16" stroke="#22c55e"/>
+  <text x="618" y="282" fill="#86efac" font-family="'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="bold">3. 按 Ctrl+C 关机唤醒下半场</text>
+  <text x="618" y="305" fill="#bbf7d0" font-family="'Microsoft YaHei', sans-serif" font-size="11.5">uvicorn 唤醒暂停的 yield，</text>
+  <text x="618" y="326" fill="#f8fafc" font-family="Consolas, monospace" font-size="11.5">执行 yield 下面的清理代码</text>
+  <text x="618" y="343" fill="#86efac" font-family="'Microsoft YaHei', sans-serif" font-size="11">优雅关闭数据库与 Redis 连接！</text>
+</svg>

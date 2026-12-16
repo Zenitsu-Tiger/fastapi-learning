@@ -18,8 +18,21 @@
 ```
 
 - **`uvicorn`**：相当于 Node.js 底层的 `http.createServer` 引擎。
-- **`main:app`**：冒号左边 `main` 指的是 `main.py` 文件名；冒号右边 `app` 指的是代码第 17 行 `app = FastAPI(...)` 那个变量名。
+- **`main:app`**：冒号左边 `main` 指的是 `main.py` 文件名；冒号右边 `app` 指的是代码第 18 行 `app = FastAPI(...)` 那个实例变量名（注意 Python 实例化类不写 `new`）。
 - **`--reload`**：热更新开关（本地开发专用，等同于前端的 `nodemon / vite HMR`，一保存 `.py` 文件自动重启；线上生产环境去掉 `--reload`）。
+
+### 🔬 语法显微镜：为什么整个 `main.py` 没人调用 `root()`，浏览器一访问却能跑？
+
+在第 `00` 章你学过不带括号的 `@log_tool_time`，到了这里看到带括号参数的 **`@app.get("/")`**（`main.py` 第 25 行），是不是心里会嘀咕：*“这个带括号的装饰器到底干了啥？谁去调用了下面的 `root` 函数？”*
+
+对照下面这张全景图的**上半部分**，1 秒和你的 Node / Express 经验彻底焊死（下半部分顺带看穿第 2 节的 `lifespan`）：
+
+![第 01 章路由装饰器登记机制与 lifespan 托管闭环图](./README.assets/diagram_route_decorator_and_lifespan.svg)
+
+1. **`@app.get("/")` 拆掉语法糖的真相**：
+   - 在 Node.js / Express 里，你是把函数塞进括号里注册路由：`app.get("/", async (req, res) => { ... })`。
+   - 在 FastAPI 里，把 `@app.get("/")` 戴在 `async def root():` 头顶，**100% 等价于把 `root` 函数（不带 `()`！）登记进了 FastAPI 内部的路由字典**：`app.routes["GET /"] = root`。
+   - **启动那一刻 `root` 内部一行代码都没跑**！只有当浏览器真正发来 `GET /` 请求时，`uvicorn` 才会去路由表里查出 `root`，替你自动加上括号执行 `await root()`，并把你 `return` 的 Python 字典自动序列化成 JSON 响应发回浏览器！
 
 ---
 
@@ -47,35 +60,57 @@
 - **服务刚启动（还没开始接客）时**：建好全局共享的数据库连接池 / Redis 客户端；
 - **服务按 `Ctrl+C` 关闭时**：把连接池干干净净关掉。
 
-以前老教程教 `@app.on_event("startup")`，现在官方已废弃，统一用 `main.py` 第 8~15 行的 **`lifespan` 异步上下文管理器**：
+以前老教程教 `@app.on_event("startup")`，现在官方已废弃，统一用 `main.py` 第 8~22 行的 **`lifespan` 异步上下文管理器**：
 
 ```python
-@asynccontextmanager
-async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    # ① 【开机阶段】uvicorn 启动时，先跑 yield 上面的代码
-    app.state.started_at = time.time()
+@asynccontextmanager                                      # ① 把 yield 函数升级成 async with 管家
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:  # ② yield 没往外吐值，所以写 [None]
+    # 【上半场：开机阶段】uvicorn 启动时，先跑 yield 上面的代码
+    app.state.started_at = time.time()                    # ③ app.state 全局储物柜 & 真实日历时间戳
     print("[Lifespan] 服务启动，连接池就绪")
 
     yield  # ⏸️ 代码在这里原地暂停！大门口挂牌“开始营业”，期间成千上万个 HTTP 请求正常进出...
 
-    # ② 【关机阶段】当你按下 Ctrl+C 停止服务时，代码从 yield 处醒来，跑下面的收尾清理！
+    # 【下半场：关机阶段】当你按下 Ctrl+C 停止服务时，代码从 yield 处醒来，跑下面的收尾清理！
     print("[Lifespan] 服务关闭，连接池已安全释放")
+
+app = FastAPI(
+    title="01 - FastAPI 基础与协程模型",
+    lifespan=lifespan,                                    # ④ 传函数引用本身，千万别加括号 ()！
+)
 ```
 
-你看，利用我们在 `00` 章刚学的 `yield`“暂停与恢复”特性，开机初始化和关机清理被写在了**同一个函数作用域里**——上面建的变量 `pool = ...`，下面关机时直接 `await pool.close()`，连全局变量都不用到处乱声明！需要跨路由共享的对象，挂在 `app.state.xxx` 上即可。
+### 🔬 逐字符拆解上面这段代码里的 4 个陌生符号（拒绝黑盒！）
+
+1. **`@asynccontextmanager` 与 `AsyncIterator[None]` 是啥？**
+   - 在 `00` 章第 4 节我们见过 `async with`（自动化的 `try...finally`）。标准库 `from contextlib import asynccontextmanager` 这个装饰器的唯一作用，就是**把一个写了 `yield` 的简单异步函数，一键改造成标准生命周期管家**：`uvicorn` 开机时自动跑 `yield` 上半场，关机时自动唤醒跑 `yield` 下半场！
+   - 为什么返回类型写 `AsyncIterator[None]`？因为这里的 `yield` 后面空空如也（只起“暂停分界线”作用，没有往外吐具体数据），所以方括号里填 `None`。
+2. **`app.state.started_at` 里的 `app.state` 是什么对象？**
+   - `app.state` 是 FastAPI 实例天生自带的一个**“全局公共储物柜对象”**（类实例，所以用**点号 `.`** 读写属性！）。
+   - 你在 `lifespan` 开机阶段建好的 `AsyncOpenAI` 客户端、Redis 连接池，直接往上挂：`app.state.redis = ...`，后面任何路由函数都能随时从这个储物柜里拿出来复用，再也不用写满天飞的 `global` 全局变量！
+3. **为什么这里写 `time.time()`，而第 `00` 章写 `time.perf_counter()`？（双表辨析）**
+   - **`time.time()` = 墙上的日历钟（对标 JS `Date.now() / 1000`）**：返回从 `1970-01-01` 到现在的真实 Unix 秒数（如 `1797415000.12`），适合记录“服务是几点几分启动的”、“订单创建时间”。
+   - **`time.perf_counter()` = 体育老师手里的掐表秒表（对标 JS `performance.now() / 1000`）**：基准点不固定，但精度极高且不受系统联网校时影响，专门用来 `end - start` 算一段代码跑了多少毫秒！
+4. **`lifespan=lifespan` 左右两个 `lifespan` 分别代表什么？**
+   - 等号**左边** `lifespan=` 是 `FastAPI(...)` 接收的**具名关键字参数名**；
+   - 等号**右边** `=lifespan` 是我们刚定义的函数变量本身——**注意千万不能加括号写成 `lifespan()`**！它是把函数引用交给框架，让 `uvicorn` 在开机那一刻替你传入 `app` 去调用！
 
 ---
 
-## 🎯 本章通关自检
+## 🎯 本章通关自检（5 题全量验收）
 
 1. 如果你在第 4 周用 `PyMuPDF` 写一个同步解析 100 页 PDF 的接口（无 `await`），路由函数该定义成 `async def parse_pdf()` 还是 `def parse_pdf()`？为什么？
 2. `uvicorn app.main:gateway --port 8000` 这句命令表示去哪个文件里找叫什么名字的 `FastAPI` 实例？
-3. 在 `lifespan` 函数里，写在 `yield` 前面和后面的代码分别在什么时候执行？
+3. 在 `lifespan` 函数里，写在 `yield` 前面和后面的代码分别在什么时候执行？注册时该写 `FastAPI(lifespan=lifespan)` 还是 `FastAPI(lifespan=lifespan())`？
+4. 想记录“服务启动的真实日历时间戳”和“某次工具执行的微秒级耗时差”，分别该用 `time.time()` 还是 `time.perf_counter()`？
+5. 在 `lifespan` 开机时初始化了一个全局客户端 `client`，不想用散乱的全局变量，应该挂在 `app` 的哪个内置储物柜属性上？用点号还是方括号？
 
 <details>
 <summary>👉 点击核对答案</summary>
 
-1. 必须定义成普通 `def parse_pdf()`！因为同步耗时操作如果写在 `async def` 里会直接阻塞主线程 Event Loop 卡死整个服务器；写成普通 `def` 时 FastAPI 会自动将它放到外部线程池执行。
+1. 必须定义成普通 `def parse_pdf()`！因为同步耗时操作如果写在 `async def` 里会直接阻塞主线程 Event Loop 卡死整个服务器；写成普通 `def` 时 FastAPI 会自动将它派往外部线程池执行。
 2. 去 `app/main.py` 文件里找变量名为 `gateway` 的 `FastAPI` 实例。
-3. `yield` 之前的代码在服务启动、正式接收第一个 HTTP 请求前执行一次；`yield` 之后的代码在服务收到停止信号、即将退出前执行一次。
+3. `yield` 之前的代码在服务启动、正式接收第一个 HTTP 请求前执行一次；`yield` 之后的代码在服务收到停止信号（如 `Ctrl+C`）即将退出前执行一次。注册时必须写 **`FastAPI(lifespan=lifespan)`（不带括号传函数引用）**。
+4. 真实日历时间戳用 `time.time()`（= `Date.now() / 1000`）；测代码耗时差用 `time.perf_counter()`（= `performance.now() / 1000`）。
+5. 挂在 `app.state` 上（如 `app.state.client = client`）；因为 `app.state` 是类实例对象，所以用**点号 `.`** 读写。
 </details>

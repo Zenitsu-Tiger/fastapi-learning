@@ -46,6 +46,7 @@
                        │
      响应出去 ◄── [2. 算出耗时，往 response.headers 贴上 X-Process-Time-Ms 标签]
    ```
+   - **🔬 类型签名拆解**：第 32 行 `call_next: Callable[[Request], Awaitable[Response]]` 看着长，用第 `00` 章学的 `Callable` 一拆就透：前一个方括号 `[Request]` 是入参类型，后一个 `Awaitable[Response]`（来自 `collections.abc`，意思是“可被 `await` 的对象”）就是 TS 的 **`Promise<Response>`**！整句 1:1 等于 TS 的 **`callNext: (req: Request) => Promise<Response>`**！
 
 **高频疑问：中间件和 `Depends` 都能在进路由前干活，平时该用谁？**
 - **90% 的业务场景（查当前登录用户、拿数据库 Session、校验某几个接口的权限）用 `Depends`**！因为 `Depends` 可以精准挂在需要的接口上，还能把算出来的结果直接作为参数注入给路由函数。
@@ -55,12 +56,18 @@
 
 ## 2. 全局异常拦截器 `@app.exception_handler`：告别满屏 `try...except`
 
-看 `main.py` 第 44~63 行：
-当你写一个深达 5 层调用的 LangGraph 节点时，如果第 5 层发现用户积分用光了（`remaining_credits == 0`），你不需要一层层往外传错误码，只需直接扔出一个自定义异常：
+看 `main.py` 第 44~68 行：
+```python
+# 继承 Python 内置异常基类 Exception —— 1:1 等于 TS 的 class AgentQuotaExceededError extends Error
+class AgentQuotaExceededError(Exception):
+    def __init__(self, remaining_credits: int) -> None:
+        self.remaining_credits = remaining_credits
+```
+当你写一个深达 5 层调用的 LangGraph 节点时，如果第 5 层发现用户积分用光了（`remaining_credits == 0`），你不需要一层层往外传错误码，只需直接扔出这个自定义异常实例（注意 Python 实例化不写 `new`）：
 ```python
 raise AgentQuotaExceededError(remaining_credits=0)
 ```
-只要你在 `app` 上登记了 `@app.exception_handler(AgentQuotaExceededError)`，FastAPI 就会在最外层像安全网一样稳稳接住它，自动打包成 `HTTP 429` 和整整齐齐的前端约定 JSON `{ "error_code": "CREDITS_EXHAUSTED", "retryable": false }` 返回！
+只要你在 `app` 上登记了 `@app.exception_handler(AgentQuotaExceededError)`，FastAPI 就会在最外层像安全网一样稳稳接住它，把抛出的异常对象作为第 2 个参数 `exc` 传给处理器函数，读取 `exc.remaining_credits` 并用 `JSONResponse(status_code=429, content={...})` 打包成整整齐齐的结构化 JSON 返回！
 
 ---
 
@@ -72,22 +79,32 @@ raise AgentQuotaExceededError(remaining_credits=0)
 
 很多教程只贴一段 `StreamingResponse` 代码，却不讲**为什么字符串长那样、为什么前端不能用 `EventSource`、为什么上了服务器会卡顿**。把下面 3 个真相看懂，面试官问流式传输你就能对答如流！
 
-### 真相 ①：为什么后端每句 `yield` 都必须写成 `f"data: {...}\n\n"`？（注意末尾两个 `\n\n`！）
+### 真相 ①：为什么后端每句 `yield` 都写成 `json.dumps(..., ensure_ascii=False)` 且末尾必带两个 `\n\n`？
 
-这是 W3C 制定的 **SSE（Server-Sent Events）标准报文格式**：
-- 每一帧消息通常以 `data: ` 开头；
-- **最关键的是末尾必须连续敲两个换行符 `\n\n`！** 因为 TCP 网络传输是“粘包”的（可能一次把两帧粘在一起送达，也可能把半帧拆成两次送达），**双换行符 `\n\n` 就是告诉前端“这一条完整 JSON 消息到这里结束了”的唯一分界线**！
+先看下面这张「后端陌生语法 1:1 翻译与前端 SSE 半包粘包切分沙盘图」：
 
-### 真相 ②：为什么前端代码用 `fetch POST + res.body.getReader()`，而不用浏览器自带的 `new EventSource()`？（面试高频必考！）
+![第 09 章语法映射与前端 SSE 半包粘包 pop 切分沙盘图](./README.assets/diagram_sse_chunk_buffer.svg)
 
-打开 `main.py` 第 130~155 行看我们内置的前端 JS 代码：
-1. **为什么不用浏览器原生 `new EventSource(url)`？**
+1. **`json.dumps(obj, ensure_ascii=False)` 是什么？（`main.py` 第 81、90、96 行）**
+   - `import json` 是 Python 内置 JSON 标准库：
+     - **`json.dumps(obj)`**（`dump` + **`s`tring**，转成字符串）= JS 的 **`JSON.stringify(obj)`**；
+     - **`json.loads(str)`**（`load` + **`s`tring**，从字符串解析）= JS 的 **`JSON.parse(str)`**。
+   - **⚠️ 为什么必传 `ensure_ascii=False`？** Python 的 `json.dumps` 历史默认行为会把所有非英文字符（中文）全部转义成恶心的 `\u54d1\u5149\u725b\u76ae\u7eb8`！加上 `ensure_ascii=False`，吐出来的才是干净可读的原样 UTF-8 中文！
+2. **为什么每帧末尾必须连续敲两个换行符 `\n\n`？**
+   - 这是 W3C 制定的 **SSE（Server-Sent Events）标准报文格式**：每一帧以 `data: ` 开头，**末尾必须以双换行符 `\n\n`（一个空行）收尾**。因为 TCP 网络传输会随机“粘包 / 半包”，`\n\n` 就是告诉前端“这一条完整 JSON 消息到这里结束了”的唯一分界线！
+
+### 真相 ②：为什么前端用 `fetch POST + getReader()` 而不用 `new EventSource()`？那 2 行 `pop()` 切分算法妙在哪？
+
+打开 `main.py` 第 118~166 行（注：`"""..."""` 连续三个双引号是 Python 的**多行字符串语法**，等于 JS 的反引号 `` `...` ``），看内置前端调试台的 JS 代码：
+1. **为什么不用浏览器原生 `new EventSource(url)`？（面试高频必考！）**
    - 因为古老的 `EventSource` API **有一个致命残废：它只支持发 `GET` 请求，不支持发 `POST` 请求体（没法传几千字的对话历史和大段 JSON），也不支持自定义 `Authorization: Bearer xxx` 请求头**！
-2. **现代 AI 应用（ChatGPT / Vercel AI SDK）统一用的标准写法（就 4 步）**：
-   - 第 1 步：正常发 `await fetch('/agent/chat/stream', { method: 'POST', body: JSON.stringify(...) })`；
-   - 第 2 步：拿到底层字节流读取器 `const reader = res.body.getReader()` 和 UTF-8 解码器 `new TextDecoder()`；
-   - 第 3 步：`while (true)` 循环 `await reader.read()`，把收到的二进制碎片解码拼进缓冲区字符串 `buf`；
-   - 第 4 步：按我们刚说的暗号 **`buf.split('\n\n')`** 切出完整的事件块，去掉开头的 `data: `，`JSON.parse` 解析出 `{ type: "tool_result" | "text_delta" }` 实时更新 UI 或 Three.js 场景！
+2. **手撕 `DEMO_HTML` 第 151~154 行最精妙的「半包缓冲切分 4 步曲」**：
+   ```javascript
+   buf += decoder.decode(value, { stream: true }); // ① stream: true 防止 3 字节中文汉字被网卡劈成两半变乱码 
+   const lines = buf.split('\n\n');                // ② 按 SSE 帧分界线切开
+   buf = lines.pop() || '';                        // ③ 把数组最后一项（未收全的半截残片，或空串 ''）弹回 buf 留给下一轮！
+   for (const block of lines) { ... }              // ④ 留在 lines 里的 100% 全是完整 JSON 帧，放心 JSON.parse！
+   ```
    *（注：到了 `packflow-ai` 里，`@ai-sdk/react` 已经帮你把这 20 行粘包切分逻辑封装好了，但你现在亲眼看懂了它的底层原理，以后调任何流式 Bug 都不会抓瞎！）*
 
 ### 真相 ③：救命响应头 `"X-Accel-Buffering": "no"` 是干嘛的？（`main.py` 第 109 行）
@@ -100,16 +117,20 @@ raise AgentQuotaExceededError(remaining_credits=0)
 
 ---
 
-## 🎯 终章毕业自检（答对这 3 题，恭喜你从 `fastapi-learning` 正式毕业！）
+## 🎯 终章毕业自检（5 题全量验收，答对即正式从 `fastapi-learning` 毕业！）
 
-1. 在 SSE 协议中，后端 `yield` 出的每一条事件字符串末尾为什么必须带两个换行符 `\n\n`？
+1. 在 SSE 协议中，后端 `yield` 出的每一条事件字符串末尾为什么必须带两个换行符 `\n\n`？前端 `buf = lines.pop() || ''` 这句代码的作用是什么？
 2. 面试官问：“前端对接大模型流式对话接口时，为什么不用浏览器原生的 `EventSource`，而要用 `fetch + ReadableStream`？”怎么一句话满分回答？
 3. 线上通过 Nginx 反向代理 FastAPI 的 SSE 接口时，发现打字机效果消失了（变成等很久一次性蹦出一大段），原因和解决办法是什么？
+4. Python 里把字典转成 JSON 字符串含中文时，为什么要写 `json.dumps(data, ensure_ascii=False)`？它对应 JS 的什么方法？
+5. 全站通用的跨域处理、耗时统计该用 `Middleware`，那“校验某个接口的用户积分并把当前用户对象传进路由函数”该用 `Middleware` 还是 `Depends`？
 
 <details>
 <summary>👉 点击核对答案</summary>
 
-1. 因为 TCP 流式传输存在粘包/拆包，`\n\n`（空行）是 SSE 协议规定的消息帧边界分隔符，前端依靠 `split('\n\n')` 才能准确切分出每一条完整的 JSON 事件。
+1. `\n\n`（空行）是 SSE 协议规定的消息帧边界分隔符；`buf = lines.pop() || ''` 会把 `split('\n\n')` 后数组末尾可能还没接收完整的半截 JSON 残片弹回缓冲区 `buf` 等待下一个 TCP 分片拼合，保证进入循环做 `JSON.parse` 的全都是完整帧。
 2. 原生 `EventSource` 仅支持 `GET` 请求，无法携带大体积的对话上下文 JSON `POST` 请求体，也无法原生附加自定义 `Authorization` 鉴权请求头；而 `fetch + res.body.getReader()` 同时支持 `POST` JSON、自定义 Header 以及手动 `AbortController` 中断生成。
 3. 原因是 Nginx 默认开启了响应缓冲区（`proxy_buffering on`），会把小块流数据攒满缓冲区才下发。解决办法是在 FastAPI `StreamingResponse` 返回头中加入 `"X-Accel-Buffering": "no"` 并在 Nginx 对应路由配置 `proxy_buffering off;`。
+4. 对应 JS 的 `JSON.stringify(data)`（`dumps` = dump string）；如果不加 `ensure_ascii=False`，中文会被默认转义为 `\uXXXX` Unicode 编码。
+5. 该用 **`Depends`（依赖注入）**！因为 `Depends` 能按需挂载到指定路由，并直接将查出的 `user` 对象作为强类型参数注入路由函数。
 </details>
