@@ -177,12 +177,42 @@ Python 程序员几乎不写 `map/filter`，而是浓缩成一行**列表推导�
 
 **阅读口诀**：看推导式时，**眼睛先看中间的 `for d in docs`（①），再看右边的 `if` 过滤条件（②），最后看最左边要提取什么（③）**！
 
-如果把外面的方括号 `[...]` 换成花括号 `{ key: val for ... }`，就变成了**字典推导式**。看 `main.py` 第 83 行这句极优雅的 Agent 工具自动注册代码：
-```python
-tool_registry = {fn.__name__: fn for fn in [build_pbr_uniforms]}
-# 自动生成字典: {"build_pbr_uniforms": <函数本体>}
-# 配合上面的 ** 解包，一行就能实现任意工具动态分发: tool_registry[tool_name](**tool_args)
+### ③ 字典推导式显微镜：把 `{fn.__name__: fn for fn in [...]}` 的每一圈循环拆开
+
+如果把列表推导式外面的方括号 `[...]` 换成花括号 **`{ Key表达式: Value表达式 for ... }`**，就变成了**字典推导式（Dict Comprehension）**（1:1 等于 JS 的 `Object.fromEntries(arr.map(...))`）。
+
+很多前端第一次看 `main.py` 第 83 行这句 Agent 工具自动注册代码时，会被中间连在一起的 **`: fn for fn in ...`** 晃晕（怎么两个 `fn` 脸贴脸挨在一起，中间连个逗号都没有？！）：
+
+```text
+                字典的 Key       字典的 Value    ┌─── 在 for 前面脑补一道隐形分界墙！
+                (字符串名字)     (函数本体引用)   │    第 ① 步先跑右边这个循环，每跑一圈往左边填一对 Key:Value
+               ┌────┴────┐         ┌┴┐         ▼   ┌──────────────┴──────────────┐
+tool_registry = { fn.__name__   :   fn         │    for fn in [build_pbr_uniforms] }
 ```
+
+> **⚠️ 6 年 TS 肌肉记忆排雷：这里的 `: fn` 绝对不是类型标注！**
+> 只要冒号 `:` 出现在花括号 `{ ... : ... }` 里面，它就是**字典的 `Key : Value` 分隔符**——**`{ fn.__name__: fn }` 1:1 等于 JS 的计算属性对象 `{ [fn.name]: fn }`**！冒号右边存的是真实的函数本体（Value），不是类型。
+
+**彻底撕掉这一行语法糖，它 100% 就是下面这 4 行最老实的普通 `for` 循环**：
+
+```javascript
+// 1. JavaScript 1:1 普通循环等价版：
+const toolRegistry = {};
+for (const fn of [buildPbrUniforms]) {        // ① 先从工具数组里逐个掏出函数，叫作 fn
+  toolRegistry[fn.name] = fn;                 // ② 拿函数名当 Key，拿函数本身（不带括号！）当 Value 塞进对象
+}
+```
+```python
+# 2. Python 撕掉推导式语法糖后的普通循环等价版：
+tool_registry = {}                            # ① 先建一个空字典
+for fn in [build_pbr_uniforms]:               # ② 遍历列表（示例只放了 1 个工具，所以转 1 圈；放 10 个就转 10 圈）
+    tool_registry[fn.__name__] = fn           # ③ 把 "build_pbr_uniforms": <函数本体> 塞进字典！
+```
+
+- **慢动作转圈回放**（假设列表里放了 `[build_pbr_uniforms, calc_price]` 两个函数）：
+  - **第 1 圈**：右半边 `for fn in [...]` 掏出第 1 个函数赋给临时变量 `fn` ──► 回头填左半边 `fn.__name__: fn`，往字典塞入 `"build_pbr_uniforms": <函数1本体>`；
+  - **第 2 圈**：右半边掏出第 2 个函数赋给 `fn` ──► 回头填左半边，往字典塞入 `"calc_price": <函数2本体>`；
+  - **循环结束**：得到完整工具注册表字典，配合 `**` 双星号解包，一行就能实现任意工具动态分发：`tool_registry[tool_name](**tool_args)`！
 
 ---
 
@@ -263,9 +293,11 @@ def log_tool_time(fn: Callable[..., Any]) -> Callable[..., Any]:  # ① 函数�
    - `{cost_ms:.2f}`：`f"..."` 模板字符串里的格式化语法，冒号后面的 **`.2f`** 表示按浮点数（`f`loat）**四舍五入保留 `2` 位小数**，1:1 对应 JS 的 **`costMs.toFixed(2)`**！
 5. **`@wraps(fn)` 是干嘛的？（撕掉“装饰器套娃”外衣：把黑雨衣变成全透明雨衣！）**
    - **为什么初看会觉得它既多余又像套娃？**
+     
      1. 你看 `wrapper` 里面的 `print(f"... {fn.__name__}")` 明明自己就能直接从闭包里拿到 `fn.__name__`，不写 `@wraps(fn)` 这句 `print` 也照样能打印原名！
      2. 而且刚学 `@log_tool_time`，里面怎么又冒出一个带括号的 `@wraps(fn)` 装饰器套在 `wrapper` 头上？
    - **一句话真相：`@wraps(fn)` 根本不是给装饰器自己用的，而是给【站在外面的 FastAPI 框架、大模型、VS Code 编辑器】看的！**
+     
      - **4 行纯 JS 秒懂名字丢失惨案**（类比早期 JS 原型链替换 `Child.prototype = ...` 后忘了修复 `Child.prototype.constructor = Child`）：
        ```javascript
        function buildPbr() {}                          // 原函数 buildPbr.name === "buildPbr"
@@ -275,6 +307,7 @@ def log_tool_time(fn: Callable[..., Any]) -> Callable[..., Any]:  # ① 函数�
        ```
      - 外壳 `wrapper(*args, **kwargs)` 就像给原函数套了一件**密不透风的黑雨衣**。如果不加 `@wraps(fn)`，站在外面的 FastAPI 或大模型去检查你这个函数时，只能看到这件黑雨衣：名字叫 `"wrapper"`、注释文档是 `None`、入参列表变成了 `(*args, **kwargs)`（原本精心写的 `(roughness: float)` 被彻底挡死，FastAPI 接口文档和参数校验当场全废！）。
      - **彻底拆掉 `@wraps(fn)` 语法糖**：哪怕你不写 `@wraps(fn)`，只要在 `return wrapper` 前手动写下面这 **3 行普通属性拷贝**，效果一模一样（Python 官方只是怕你每次手写 3 行太烦，才帮你封装成了 `@wraps(fn)`）：
+       
        ```python
        wrapper.__name__ = fn.__name__       # ① 贴回真名（外部不再看到 "wrapper"，类似 JS 修回 .constructor）
        wrapper.__doc__  = fn.__doc__        # ② 贴回文档注释（大模型靠读它才知道这个工具干嘛用）
@@ -288,6 +321,7 @@ def log_tool_time(fn: Callable[..., Any]) -> Callable[..., Any]:  # ① 函数�
 
 1. **第 1 幕（加载第 47~48 行 `@log_tool_time`）**：原函数一行没跑，只是被包成了 `<外壳函数 wrapper>`，多亏第 36 行 `@wraps(fn)`，这个外壳的 `.__name__` 保持为 `"build_pbr_uniforms"`。
 2. **第 2 幕（执行第 83 行，工具自动注册进字典）**：
+   
    ```python
    tool_registry = {fn.__name__: fn for fn in [build_pbr_uniforms]}
    # 生成字典: {"build_pbr_uniforms": <外壳函数 wrapper>}
@@ -307,16 +341,20 @@ def log_tool_time(fn: Callable[..., Any]) -> Callable[..., Any]:  # ① 函数�
 **完全没意义！测出来的永远是 `0.00ms` 的假耗时！**（你的前端异步直觉一针见血！）
 
 1. **为什么会测出假耗时？（JS Promise vs Python 惰性协程）**：
+   
    - 在 **JS** 里，`fn(...args)` 不加 `await`，它同步瞬间返回的是一个挂起的 **`Promise { <pending> }`**，秒表测出来的只是“创建 Promise 对象花了 `0.01ms`”，真正的网络 IO 还没跑完呢！
    - 在 **Python** 里甚至更彻底：Python 的 `async def` 叫**协程函数（Coroutine Function）**，是**纯惰性（Lazy）**的！如果你不 `await`，调 `fn(*args, **kwargs)` **连函数体第一行代码都不会启动**，只花 `0.00ms` 吐出一张“待执行的协程门票对象 `<coroutine object>`”，秒表当场掐表打印 `0.00ms`，等门票 `return` 出去被外部 `await` 接住时，真正的 `50ms` 异步检索才刚刚开始！
 2. **工业级终极解法：用 `inspect.iscoroutinefunction(fn)` 探针写出「同步 / 异步双模通吃」装饰器**：
+   
    - **`inspect.iscoroutinefunction(fn)` 是什么**：Python 标准库 `inspect` 自带的**异步探针函数**（`is` + `coroutine` 协程 + `function`），专门探测传入的 `fn` 是不是 `async def` 异步函数（是则返回 `True`，普通同步 `def` 返回 `False`）。
    - **`try: return await fn(...) finally:` 到底是谁按住了代码？（核心误区破除）**：
      1. **按住暂停的不是 `try`，而是 `await`！** `try...finally` 本身没有任何暂停魔力（如果漏写 `await`，代码 `0.00ms` 就会冲进 `finally`）；`try...finally` 只是守在出口的打卡机，确保 `await` 等完（无论成功返回还是报错炸出）出门前必先打卡算耗时。
-     2. **你的直觉完全正确：整个进程绝没有卡死！** 暂停的**仅仅是当前这一个 `try...finally` 所在的协程调用链**；在此期间，整个进程里**这个 `try...finally` 以外的其他并发任务**（例如 `asyncio.gather` 里的兄弟检索任务、FastAPI 服务器里其他用户发来的请求）**全都在照常并发飞奔**！
+     2. **精准区分「竖着看（调用链自身）」vs「横着看（其他并发任务）」**：
+        - **竖着看（同一条 `await` 糖葫芦调用链）**：如果调用处也写了 `data = await search(); print("下一行")`，那么调用处下一行 `print("下一行")` **不会提前执行**——整条 `caller -> await async_wrapper -> await fn` 链条都会停在原地等结果（跟 JS 里 `await fetch(); console.log("下一行")` 完全一样）！
+        - **横着看（这条调用链之外的并发协程）**：在等待的 50ms 里，整个进程**绝对没有卡死**！事件循环会立刻把 CPU 切走，去执行 `asyncio.gather` 里的兄弟任务、或者 `asyncio.create_task()` 派发出去的后台任务、或者 FastAPI 服务器里其他用户的独立 HTTP 请求！
    ```python
    import inspect
-
+   
    def log_tool_time(fn: Callable[..., Any]) -> Callable[..., Any]:
        # 分支 A：如果原函数是 async def 异步协程函数 👉 包一层 async wrapper 并 await！
        if inspect.iscoroutinefunction(fn):
@@ -328,9 +366,9 @@ def log_tool_time(fn: Callable[..., Any]) -> Callable[..., Any]:  # ① 函数�
                finally:
                    cost_ms = (time.perf_counter() - start) * 1000
                    print(f"  [Async Timer] {fn.__name__} 真实异步耗时: {cost_ms:.2f}ms")
-
+   
            return async_wrapper
-
+   
        # 分支 B：如果原函数是普通同步 def 👉 走同步 wrapper
        @wraps(fn)
        def sync_wrapper(*args: Any, **kwargs: Any) -> Any:
@@ -340,19 +378,34 @@ def log_tool_time(fn: Callable[..., Any]) -> Callable[..., Any]:  # ① 函数�
            finally:
                cost_ms = (time.perf_counter() - start) * 1000
                print(f"  [Sync Timer] {fn.__name__} 同步耗时: {cost_ms:.2f}ms")
-
+   
        return sync_wrapper
    ```
 
-### ② `with` / `async with` 是干嘛的？
+### ② `with` / `async with` 是干嘛的？（和上面 `@decorator` 里的 `try...finally` 有啥关系？）
 
-在 JS 里打开文件流或数据库连接，为了防止中间报错忘了关连接导致内存泄漏，你得写冗长的 `try { ... } finally { await client.close() }`。
+在 JS 里打开文件流或数据库连接，为了防止中间报错忘了关连接导致内存泄漏，你得写冗长的 `try { ... } finally { await client.close() }`（类似 TypeScript 5.2+ 的 `await using`）。
 Python 用 **`with`（同步）** 和 **`async with`（异步）** 把 `try...finally` 自动化了：
+
 ```python
+# 语法糖写法：
 async with httpx.AsyncClient() as client:
     resp = await client.get("https://...")
-# 只要代码走出上面这层缩进（哪怕中间抛了异常崩溃），Python 保证自动执行 await client.aclose()！
+
+# 👇 撕掉 async with 语法糖，底层 100% 等价于下面这 6 行 try...finally！
+client = httpx.AsyncClient()          # ① 进缩进前自动借出/打开资源 (__aenter__)
+try:
+    resp = await client.get("https://...")  # ② 跑你缩进块里的业务代码
+finally:
+    await client.aclose()             # ③ 走出这层缩进时（无论正常还是报错崩溃），100% 自动关掉连接 (__aexit__)！
 ```
+
+**一眼分清「`@decorator` 装饰器」与「`async with` 上下文管理器」的底层亲缘与分工**：
+
+- **共同点**：底层全都是靠 **`try ... finally`** 在执行前后做“进门准备 + 出门兜底清理”！
+- **核心区别（作用范围粒度不同）**：
+  - **`@log_tool_time`（装饰器）= 函数级外壳**：贴在 `def / async def` 头顶，包住**整个函数的每一次调用**（管计时、日志、鉴权）。
+  - **`async with ... as client:`（上下文管理器）= 代码块级资源管家**：写在函数内部，只包住**某几行需要借用资源的缩进代码块**（管文件句柄、HTTP 连接、数据库连接），一离开这几行缩进立刻自动释放归还！
 
 ---
 
@@ -371,8 +424,21 @@ docs_batch_1, docs_batch_2 = await asyncio.gather(
   - JS 必须传**一个数组**进去：`const [batch1, batch2] = await Promise.all([task1(), task2()])`；
   - Python 的 `asyncio.gather(task1(), task2())` **不用套方括号 `[]`**，直接用逗号把多个协程任务列进去就行！
   - 等号左边 `docs_batch_1, docs_batch_2 = ...` 是 Python 的**元组解构赋值**，1:1 等于 JS 的 `const [batch1, batch2] = ...`（同样不用写方括号）。
+- **顺手看穿 `asyncio.create_task()`（Python 协程的“发令枪”）**：
+  - 在 JS 里，写 `const p = fetchCoffee(); console.log("B"); const res = await p;`，因为 JS `Promise` 是**热启动**，第 1 行不写 `await` 它就已经立刻在后台起跑了。
+  - 在 Python 里，直接写 `p = mock_vector_search("咖啡盒")` 是**纯惰性**的（连第一行代码都不会起跑！）。如果想实现“先丢进事件循环立刻后台起跑，当前代码先去干别的，稍后再等结果”，必须扣一下发令枪 **`task = asyncio.create_task(mock_vector_search("咖啡盒"))`** —— `task` 就等价于 JS 里正在后台奔跑的 `Promise`，之后需要结果时再 `res = await task`！（而 `asyncio.gather` 底层其实就是自动替你给每个参数都调了一遍 `create_task`！）
 
 ### ② 异步流式生成器：`async def` + `yield`（= JS `async function*`，大模型打字机心脏！）
+
+> **🚨 零基础头号预警（Python 最阴险的视觉陷阱，看代码前必读！）：**
+>
+> - 在 **JS** 里，普通异步函数写 `async function`，生成器函数头上会**强制加一颗星 `async function*`**，你一眼就能看出它俩不是一个物种。
+> - **但在 Python 里，函数头上没有星号 `*`！它俩第一行全都写成 `async def`！** 你必须扫一眼函数肚子里**有没有 `yield` 关键字**，才能知道怎么调用它：
+>
+> | 函数肚子里有没有 `yield`？ | 真实物种 | 调用 `fn()` 得到什么？ | 正确的启动姿势 | 写 `await fn()` 会怎样？ |
+> | :--- | :--- | :--- | :--- | :--- |
+> | **没有 `yield`（只有 `return`）**<br>如 `mock_vector_search` | 普通异步协程函数<br>（= JS `async function`） | 一张单次协程门票 (`coroutine`) | **`res = await fn()`**<br>或 `asyncio.create_task(fn())` | ✅ **必须这么写！** |
+> | **有 `yield` 关键字**<br>如 `mock_sse_stream` | **异步生成器函数**<br>（= JS `async function*`） | 一台可多次吐货的流对象 (`async_generator`) | **`async for chunk in fn():`**<br>（只写这一行循环即可！） | ❌ **当场报错 `TypeError`！**<br>（`create_task` 也会报错！） |
 
 先看这张 `yield` 暂停冻结时间轴（顺带预习第 6 节的 `0.0` 假值陷阱），再把 `main.py` 第 67~71 行和第 106~107 行的每个陌生符号扒干净：
 
@@ -390,21 +456,34 @@ async for chunk in mock_sse_stream(["[思考完成] ", "已匹配..."]):
     print(chunk, end="", flush=True)
 ```
 
-#### 🔬 逐字符拆解这里的 4 个新面孔：
+#### 🔬 事无巨细逐行时间轴拆解（0.00s → 0.09s 每一毫秒到底发生了什么？）
 
-1. **`return` 和 `yield` 的本质区别是什么？**
-   - 普通函数遇到 **`return`** = **“一次性结账关门”**：把所有数据攒齐一次性吐出来，函数当场销毁结束。
-   - 带 **`yield`** 的函数 = **“分期吐货的自动售货机（生成器 Generator）”**：
-     - 你直接调 `stream = mock_sse_stream([...])` 时，**函数内部一行代码都不会跑**，只是拿到了这台“售货机对象”。
-     - 外部每问它要一次数据，它就跑到下一个 `yield token`，**把这一个词递出来，然后函数所有局部变量和执行位置原地冻结暂停**！等外部要下一个词时，它再从刚才冻结的那一行睡醒继续往下循环，直到循环结束自动关机。
-2. **返回类型 `AsyncGenerator[str, None]` 方括号里为什么有两个类型？**
-   - 第 1 个类型 **`str`（YieldType）**：代表每次 `yield` **往外吐出的数据类型**（这里每次吐一个字符串 `token`）。
-   - 第 2 个类型 **`None`（SendType）**：代表外部有没有通过 `.asend()` 往生成器肚子里反向塞数据（99% 的业务和 FastAPI 流式接口都只是单向往外吐数据，所以第 2 格永远固定写 `None` 即可！）。
-3. **为什么消费它要写 `async for` 而不是普通 `for`？**
-   - 因为这台售货机每吐一个词之前都要 `await asyncio.sleep(0.03)`（真实业务里是 `await` 等大模型网卡蹦下一个词），所以外部循环每拿一个词也得异步非阻塞等待——**`async for chunk in ...:` 1:1 等于 JS 的 `for await (const chunk of stream)`**！这就是第 `09` 章 FastAPI `StreamingResponse` 实现 ChatGPT 打字机流式输出的底层心脏！
-4. **`print(chunk, end="", flush=True)` 后面的两个参数是干嘛的？**
-   - `end=""`：Python 的 `print("你好")` 默认每次打印完会自动在末尾加一个换行符 `end="\n"`（等于 `console.log`）；想让蹦出来的词**横着拼成一句话不换行**，就传 `end=""`（末尾什么都不加）。
-   - `flush=True`：终端输出默认有“行缓冲区”（没遇到换行符 `\n` 前经常把几个词憋在内存里攒够一行才刷到屏幕上，导致看不出打字机逐词蹦字效果）；`flush=True` 就是强制命令操作系统**“别憋着，收到 1 个词立刻冲刷显示到屏幕上！”**
+为了不跳任何一步，我们把上面两段代码拆成最清晰的三行调用关系（假设传入 `["词1", "词2", "词3"]`）：
+```python
+stream = mock_sse_stream(["词1", "词2", "词3"])   # 第 A 行：传入实参给形参 tokens，造出异步生成器对象
+async for chunk in stream:                        # 第 B 行：循环拉取开关（每圈自动 await 等下一个 yield）
+    print(chunk, end="", flush=True)              # 第 C 行：每拿到 1 个词立刻刷到屏幕上
+print("全部打印完毕！")                           # 第 D 行：等循环彻底结束后才执行
+```
+
+1. **为什么需要 `yield`？（对比 `return`）**：
+   - 一个函数一旦执行 `return`，**当场彻底死亡销毁**，一辈子只能交一次货（想返回 3 个词只能干等 0.09s 攒成整块数组一次性返回，前端白屏干等）。
+   - **`yield token` 的唯一作用**：**“把这一次的 `token` 交出去，然后把当前函数原地按住暂停（保留 `for` 循环跑到第几圈等所有局部变量，函数不死！），等外面下一圈再要数据时，从 `yield` 这一行接着往下跑！”**
+2. **从 `0.00s` 到 `0.09s` 的完整真实执行顺序（一行不跳）**：
+   - **`t = 0.00s`（执行第 A 行）**：把 `["词1", "词2", "词3"]` 传给形参 `tokens`，返回异步生成器对象存进 `stream`。**注意：① 因为函数内有 `yield`，第 A 行绝对不能写 `await`；② 此时 `mock_sse_stream` 内部代码一行都还没跑！**
+   - **`t = 0.00s -> 0.03s`（第 B 行第 1 圈拉取）**：
+     - `async for` 启动第 1 次异步拉取，`main()` 在第 B 行暂停等待（**第 D 行 `print("全部打印完毕！")` 绝不会提前执行**；但如果进程里还有其他独立并发协程，CPU 这 0.03s 会切去跑它们）。
+     - 控制权跳进 `mock_sse_stream`：第 1 圈 `for` 取出 `token = "词1"` ──► `await asyncio.sleep(0.03)` 等待 0.03 秒 ──► **`t = 0.03s` 执行 `yield "词1"`**：把 `"词1"` 赋给外面的 `chunk`，`mock_sse_stream` **原地暂停在 `yield` 这一行**！
+     - 控制权回到第 C 行：立刻打印出 `词1`！
+   - **`t = 0.03s -> 0.06s`（第 B 行第 2 圈拉取）**：
+     - 第 C 行跑完回到第 B 行 `async for` 头部，自动发起第 2 次异步拉取（你不需要手写任何 `.next()`，全由 `async for` 这 1 行循环包办）。
+     - `mock_sse_stream` **直接从刚才暂停的 `yield` 处醒来**，绕回 `for token in tokens:` 取出第 2 项 `token = "词2"` ──► 等 0.03s ──► **`t = 0.06s` 执行 `yield "词2"`** 交出 `"词2"` 并再次暂停 ──► 第 C 行立刻打印出 `词2`（拼成 `词1词2`）！
+   - **`t = 0.06s -> 0.09s`（第 B 行第 3 圈拉取）**：同理醒来取出 `"词3"` ──► 等 0.03s ──► `t = 0.09s` `yield "词3"` ──► 第 C 行打印出 `词3`！
+   - **`t = 0.09s`（循环结束与销毁）**：第 B 行试着拉取第 4 次 ──► `mock_sse_stream` 从 `yield` 醒来回到 `for` 发现 3 个词已全部遍历完，走出 `for` 到达函数末尾自动销毁，并通知 `async for` 结束 ──► 正式跳出 `async for`，执行第 D 行 `print("全部打印完毕！")`！
+3. **其余 3 个符号扫盲**：
+   - **`AsyncGenerator[str, None]`**：返回类型提示。第 1 格 `str` 表示每次 `yield` 吐出的是字符串；第 2 格固定写死 `None`（表示单向往外吐数据，不反向塞数据）。
+   - **`end=""` 与 `flush=True`**：`print` 默认每次自动加换行符 `end="\n"`，改传 `end=""` 让词横着连成一句；`flush=True` 强制终端不憋在行缓冲区里，收到 1 个词立刻刷上屏幕显示打字机效果。
+   - **和后面第 `09` 章 FastAPI 的关系**：到了 FastAPI 里，你连 `async for` 都不用自己写！只要把 `mock_sse_stream(...)` 塞进 `StreamingResponse(...)`，FastAPI 内部自带了 `async for`，你每 `yield` 一个词，FastAPI 就自动发给前端浏览器！
 
 ---
 
@@ -417,8 +496,12 @@ async for chunk in mock_sse_stream(["[思考完成] ", "已匹配..."]):
 2. **Python 三元表达式语序**：
    - TS：`cond ? A : B`
    - Python：**`A if cond else B`**（先写正常结果 `A`，再补条件 `if cond`，最后写兜底 `else B`）。
-3. **`if __name__ == "__main__":` 门卫**：
-   - 当你直接运行 `python main.py` 时，内置变量 `__name__` 的值是 `"__main__"`，门卫放行；当别的文件 `import main` 时，`__name__` 是 `"main"`，门卫拦住测试代码不让它乱跑。
+3. **文件最底下的 `if __name__ == "__main__":` 门卫 + `asyncio.run(main())` 事件循环点火器**（`main.py` 第 111~112 行）：
+   - **上半句 `if __name__ == "__main__":`（防误跑门卫）**：当你直接在终端敲 `python main.py` 运行它时，Python 会把内置变量 `__name__` 设为 `"__main__"`，门卫放行；如果以后别的文件 `import main` 借用里面的工具函数，此时 `__name__` 是 `"main"`，门卫就会拦住下面的测试代码不让它乱跑。
+   - **下半句 `asyncio.run(main())`（为什么 JS 不用写，Python 却必须写？）**：
+     - 在 **浏览器 / Node.js** 里，引擎一启动就**天生自带一个永远开机的全局事件循环（Event Loop）**，所以你在 JS 文件最外层直接调 `main()`（甚至顶层 `await main()`）就能跑。
+     - **但 Python 默认是一门同步语言，脚本刚启动时根本没有事件循环在运行！** 你在文件最外层直接写 `await main()` 会报语法错误（`'await' outside async function`）；只写 `main()` 又只是造了一张惰性协程门票，一行代码都不跑！
+     - 所以所有独立的 Python 异步脚本，必须在最底下调一句 **`asyncio.run(main())`** —— 作用就是**“手动点火启动一台事件循环发动机，把总入口协程 `main()` 塞进去一直跑到彻底结束，最后自动熄火关机”**！（剧透：到了下一章用 `uvicorn main:app` 启动 FastAPI 时，`uvicorn` 服务器自己已经帮你把常驻事件循环发动机点火了，所以在 FastAPI 里你就不用再写 `asyncio.run()` 了！）
 
 ---
 
@@ -435,7 +518,7 @@ async for chunk in mock_sse_stream(["[思考完成] ", "已匹配..."]):
 - **取值二分铁律**：
   - **点号阵营 `obj.xxx`**：凡是由正经 `class`（如 `Pydantic BaseModel`、自定义类）实例化出的对象（= `new THREE.MeshStandardMaterial()`），一律用点号。
   - **方括号阵营 `d["xxx"]` / `d.get("xxx")`**：凡是 `dict`（字面量 `{}`、`json.loads()`、`model_dump()` 返回值，以及伪装者 `TypedDict`），一律用方括号或安全的 `.get()`。
-</details>
+  </details>
 
 <details>
 <summary><b>Q2：同样写进 <code>class XXX(...)</code> 括号里，<code>TypedDict</code> 和 <code>BaseModel</code> 为什么待遇天差地别？<code>TypedDict</code> 有专属方法吗？</b></summary>
@@ -517,7 +600,7 @@ async for chunk in mock_sse_stream(["[思考完成] ", "已匹配..."]):
 2. 必须写 `state["query"]`（`TypedDict` 运行时 100% 是普通 `dict`，没有任何额外专属方法，写点号必报 `AttributeError`）；安全不报错取值写 `state.get("query")`。
 3. `title: str = Field(min_length=1, max_length=50)`（`Field` 不传 `default` 即保持必填；字符串/列表长度用 `min_length/max_length`，数字大小才用 `ge/le`）。
 4. `b = (0.25,)` 才是单元素元组（`a` 只是普通浮点数 `0.25`）；修改 `b[0] = 0.8` 会当场报错 `TypeError`，因为 `tuple` 在运行时是彻底锁死只读的。
-5. 会在第 85 行报 `KeyError: 'build_pbr_uniforms'`！因为删掉 `@wraps(fn)` 后，外壳函数的 `.__name__` 变成了 `"wrapper"`，导致第 83 行注册出的字典变成了 `{"wrapper": ...}`。
+5. 会在第 85 行前半截查字典时直接报 `KeyError: 'build_pbr_uniforms'`（**注意：跟 `wrapper` 能不能传参穿透给 `fn` 无关，它连 `wrapper` 的面都还没见到就炸了！**）。原因：删掉 `@wraps(fn)` 后，`wrapper` 函数虽然正常 `return` 赋给了变量 `build_pbr_uniforms`，但它身上的名字属性 `.__name__` 依然叫 `"wrapper"`；导致第 83 行 `{fn.__name__: fn ...}` 存进字典时的 Key 变成了 **`{"wrapper": <函数 wrapper>}`**；结果第 85 行按写死的 `tool_registry["build_pbr_uniforms"]` 去字典里找这个 Key，字典里查无此键，当场抛 `KeyError`！（若此时改查 `tool_registry["wrapper"](**patch_dict)` 反而是能正常传参算出结果的。）
 6. 因为 Python `time` 模块所有函数（`perf_counter`、`sleep`）默认单位统一是**秒（s，浮点数）**，乘 `1000` 才是毫秒 `ms`。
 7. 使用标准库 `inspect.iscoroutinefunction(fn)`（返回 `True` 代表是 `async def`）。
 8. 因为 `0.0` 在 Python 布尔判断中为假值（`False`），`0.0 or 0.4` 会把合法的 `0.0` 强行篡改为 `0.4`。正确写法：`r = roughness if roughness is not None else 0.4`。

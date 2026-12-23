@@ -23,16 +23,50 @@
 
 ### 🔬 语法显微镜：为什么整个 `main.py` 没人调用 `root()`，浏览器一访问却能跑？
 
-在第 `00` 章你学过不带括号的 `@log_tool_time`，到了这里看到带括号参数的 **`@app.get("/")`**（`main.py` 第 25 行），是不是心里会嘀咕：*“这个带括号的装饰器到底干了啥？谁去调用了下面的 `root` 函数？”*
+先直接看 [main.py](file:///c:/MyProject/fastapi-learning/01_basics/main.py) 第 25~28 行原始代码：
+```python
+@app.get("/")
+async def root() -> dict[str, str]:
+    """纯内存或含 await 异步 I/O 的接口 -> 标准 async def"""
+    return {"message": "Hello FastAPI", "docs_url": "/docs"}
+```
 
-对照下面这张全景图的**上半部分**，1 秒和你的 Node / Express 经验彻底焊死（下半部分顺带看穿第 2 节的 `lifespan`）：
+#### ① 先把最基础的名词破冰：`root` 到底是什么？
+- **`root` 既不是 Python 关键字，也不是 FastAPI 内置对象！它就是你自己随便起的一个普通接口处理函数名！**
+- 之所以起名叫 `root`，纯粹是因为上面路径 `"/"` 是网站根目录（英文叫 root）。你把它改名叫 `home`、`index`、`say_hello`，程序功能 **100% 一模一样**！
+
+#### ② 什么叫“启动那一刻 `root` 内部一行代码都没跑”？（1:1 对标前端 `addEventListener`！）
+
+直接对照你写了 6 年的前端按钮点击事件，2 秒钟彻底明白：
+```javascript
+// 【前端 DOM 事件绑定】
+function handleClick() {
+  console.log("按钮被点了！");             // 👈 页面刚打开加载这段 JS 时，这行跑了吗？【一行都没跑！】
+}
+btn.addEventListener("click", handleClick); // 👈 页面启动时只做“登记绑定”（注意没加 ()！）
+```
+
+**FastAPI 的 `@app.get("/")` + `async def root():` 跟 `btn.addEventListener("click", handleClick)` 100% 是同一个逻辑！**
+- 试想：如果你的接口函数里写着“扣用户 10 元余额”或“往数据库插一条订单”，如果服务器刚敲下 `uvicorn main:app` 启动还没任何用户访问就自己把函数跑了，那岂不是重启一次服务器就平白无故乱扣钱？
+- 所以在程序里，**「把函数登记进路由表」** 和 **「真正加 `()` 调用执行函数」** 被严格拆成了两个完全独立的阶段：
+
+#### ③ 彻底看懂“两阶段运行流程”与图示里的 `app.routes["GET /"] = root`
+
+对照下面这张全景图的**上半部分**（注：图里的 `app.routes["GET /"] = root` 是为了方便你理解画出的**概念等价字典模型**，FastAPI 真实源码里 `app.routes` 是一个存放路由对象的列表，本质都是“URL 路径 ──► 处理函数”的映射查找表）：
 
 ![第 01 章路由装饰器登记机制与 lifespan 托管闭环图](./README.assets/diagram_route_decorator_and_lifespan.svg)
 
-1. **`@app.get("/")` 拆掉语法糖的真相**：
-   - 在 Node.js / Express 里，你是把函数塞进括号里注册路由：`app.get("/", async (req, res) => { ... })`。
-   - 在 FastAPI 里，把 `@app.get("/")` 戴在 `async def root():` 头顶，**100% 等价于把 `root` 函数（不带 `()`！）登记进了 FastAPI 内部的路由字典**：`app.routes["GET /"] = root`。
-   - **启动那一刻 `root` 内部一行代码都没跑**！只有当浏览器真正发来 `GET /` 请求时，`uvicorn` 才会去路由表里查出 `root`，替你自动加上括号执行 `await root()`，并把你 `return` 的 Python 字典自动序列化成 JSON 响应发回浏览器！
+1. **阶段一：开机登记阶段（你在终端敲下 `uvicorn main:app --reload` 的那 0.1 秒）**：
+   - Python 从第 1 行往下读取 `main.py`，第 18 行创建了 `app = FastAPI(...)`（相当于在内存里准备了一本空白的“接口登记本”）。
+   - 读到第 25~28 行 `@app.get("/")` 戴在 `async def root():` 头顶时，拆掉语法糖相当于两步：
+     1. 先执行 `app.get("/")` 生成一个专门登记 `GET /` 的小装饰器；
+     2. 把下面刚定义好的函数本体 **`root`（不带 `()`！）** 传进去，往 `app` 的接口登记本里记下一条映射关系：**`“以后收到 GET / 请求 ──► 就去调用 root 函数”`**（概念上就是 `app.routes["GET /"] = root`，1:1 等价于 Express 的 `app.get("/", root)`）。
+   - **此时此刻**：`root` 里面的 `return {"message": ...}` **根本还没执行（还没启动运行）**！哪怕你在 `root` 里加一句 `print("有人访问首页了")`，启动终端里也绝对不会打印！登记完所有路由后，`uvicorn` 就静静守在 `8000` 端口等浏览器上门。
+2. **阶段二：接客执行阶段（你在浏览器输入 `http://127.0.0.1:8000/` 按回车的那一刻）**：
+   - 浏览器发来一条 `GET /` HTTP 请求（相当于用户真正点击了按钮！）。
+   - `uvicorn` 在 `8000` 端口接到请求，转交给 `app`。
+   - `app` 翻开开机时记好的接口登记本，查到 `"GET /"` 绑定的函数是 `root`，**这时候才真正替你给 `root` 加上括号调用：`result = await root()`**！
+   - `root` 内部代码这才第一次真正跑起来，吐出字典 `{"message": "Hello FastAPI", "docs_url": "/docs"}`，FastAPI 自动把它转成 JSON 发回浏览器！（浏览器刷新 5 次，`root()` 就会被调用跑 5 次；一直没人访问，`root` 就永远一行都不跑。）
 
 ---
 
