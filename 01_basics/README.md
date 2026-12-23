@@ -70,21 +70,35 @@ btn.addEventListener("click", handleClick); // 👈 页面启动时只做“登�
 
 ---
 
-## 1. FastAPI 工程第一铁律：`async def` 和普通 `def` 到底什么时候用哪个？
+## 1. FastAPI 工程第一铁律：`async def` 和普通 `def` 到底怎么选？
 
-**一句话结论**　函数内部用的是 **`await` 异步非阻塞调用**（或纯内存秒算），一律写 **`async def`**；函数内部不得不调用**没有 `await` 的慢速同步阻塞库**（如 `time.sleep`、重度同步本地文件解析），**必须去掉 `async` 写成普通 `def`**！
+先说大白话结论（不用记绕口令，只看这两条）：
+- **情况 A（90% 的日常接口）👉 写 `async def`**：函数里用到了 `await`（比如异步查数据库、调大模型接口），或者只是简单拼个数据瞬间返回。
+- **情况 B（又慢、又不能加 `await` 的重活）👉 去掉 `async`，只写普通 `def`**：比如解析一个 50MB 的本地 PDF，第三方库不支持 `await`，一跑就要硬卡好几秒。
 
-### 为什么？看下面这张「双车道并发调度与生命周期全图」就永久记住了！
+### 为什么“又慢又不能 `await`”的函数，反而不该加 `async`？（用前端 `Web Worker` 一秒秒懂！）
+
+很多写惯 JS / Node.js 的前端第一次看这条规则会觉得反直觉。对照下面这张图和浏览器主线程一比，立刻通透：
 
 ![FastAPI 双车道并发调度与 lifespan 生命周期图](./README.assets/diagram_event_loop_vs_threadpool.svg)
 
-和 Node.js 一样，Python 的异步核心（`asyncio`）也是**单线程事件循环（Event Loop）**，但 FastAPI 提供了贴心的双车道分流：
-- **写了 `async def`**：直接开上**主线程唯一单车道（Event Loop）**。遇到 `await` 会主动进服务区让路（高并发）；但一旦在里面误写了无 `await` 的同步死等代码（如 `time.sleep(5)`），唯一单车道当场熄火堵死，全站所有用户都会卡住！
-- **写了普通 `def`（不带 `async`）**：FastAPI 识别到它不是协程，会自动派给**外部线程池（默认 40 条备用车道）**执行，哪怕单个请求同步耗时几秒，主事件循环也丝毫不受影响。
+和浏览器 / Node.js 一样，Python 的异步核心也是**单线程事件循环（主线程只有 1 条道）**，但 FastAPI 比 Node.js 多做了一件超贴心的事：
+1. **如果你写了 `async def`（直接跑在唯一的主线程上）**：
+   - FastAPI 默认信任你是个“懂礼貌的异步函数”——遇到慢操作你会写 `await` 主动把主线程让给别人。
+   - **惨案是怎么发生的**：如果你明明写了 `async def`，却在里面跑了个硬卡 5 秒的死活（比如 `time.sleep(5)` 或重度算 PDF，没法 `await` 让路），**唯一的主线程当场就被你卡死 5 秒**！就像你在前端页面主线程跑了个 5 秒死循环，整个网页按钮全冻住，全站其他所有用户的请求全堵在门外进不来！
+2. **如果你不写 `async`，只写普通 `def`（FastAPI 自动帮你开 `Web Worker`！）**：
+   - 看 `main.py` 第 31~38 行：
+     ```python
+     @app.get("/sync-blocking-demo")
+     def sync_task_in_threadpool() -> dict[str, str]:
+         time.sleep(0.05)   # 模拟一个不支持 await、会硬卡住的老库或重活
+         return {"mode": "threadpool", "note": "普通 def 自动丢进后台子线程跑，绝不卡主线程"}
+     ```
+   - FastAPI 一看这个函数没写 `async`，就知道：“小心！这家伙里面可能会硬卡！” 于是 **FastAPI 自动把它丢进后台线程池（默认有 40 个后台工人子线程，就像前端自动帮你丢进了 `Web Worker`）**！哪怕它在子线程里慢慢啃 3 秒钟的 PDF，外面的主线程依然丝滑接待其他 1000 个用户！
 
-**实战速查口诀（以后写 `packflow-ai` 照这个无脑选）**：
-1. 调 `AsyncOpenAI`、`httpx.AsyncClient`、`asyncpg` 数据库、`redis.asyncio`（全都能 `await`） ──► **写 `async def`**。
-2. 调 `PyMuPDF (fitz)` 解析大型本地 PDF、跑 CPU 密集计算、或调没有异步版的第三方老 SDK（不能 `await`） ──► **写普通 `def`**（见 `main.py` 第 30 行示范）。
+**以后写代码 2 秒选型口诀**：
+- 能 `await` 的（`AsyncOpenAI`、`httpx`、异步数据库/Redis）或简单秒回接口 ──► **`async def`**
+- 不能 `await` 又耗时的重活（`PyMuPDF` 解析大 PDF、老旧同步 SDK、重度 CPU 计算） ──► **普通 `def`**
 
 ---
 
