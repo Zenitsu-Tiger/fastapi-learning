@@ -1,52 +1,67 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 350" width="880" height="350">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 485" width="880" height="485">
   <defs>
-    <marker id="el-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+    <marker id="pl-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
     </marker>
-    <marker id="el-y" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+    <marker id="pl-y" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
     </marker>
-    <marker id="el-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#4ade80"/>
+    <marker id="pl-p" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#c084fc"/>
     </marker>
   </defs>
 
-  <rect x="0" y="0" width="880" height="350" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
-  <text x="22" y="32" fill="#f1f5f9" font-family="'Microsoft YaHei', sans-serif" font-size="15.5" font-weight="bold">FastAPI 双车道并发调度图：为什么 async def 与普通 def 不能乱混？</text>
-  <line x1="18" y1="45" x2="862" y2="45" stroke="#30363d" stroke-width="1"/>
+  <!-- 最外层卡片 -->
+  <rect x="0" y="0" width="880" height="485" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+  <text x="22" y="31" fill="#f1f5f9" font-family="'Microsoft YaHei', sans-serif" font-size="15" font-weight="bold">FastAPI 进程 · 线程 · 协程 · 调用池全景图（彻底搞懂 time.sleep 卡死谁 &amp; 什么时候开新进程）</text>
+  <line x1="18" y1="44" x2="862" y2="44" stroke="#30363d" stroke-width="1"/>
 
-  <!-- 左侧入口：uvicorn -->
-  <rect x="20" y="96" width="150" height="118" rx="8" fill="#0d1117" stroke="#64748b" stroke-width="1.4"/>
-  <text x="95" y="130" text-anchor="middle" fill="#f1f5f9" font-family="Consolas, monospace" font-size="14" font-weight="bold">uvicorn 网关</text>
-  <text x="95" y="154" text-anchor="middle" fill="#94a3b8" font-family="'Microsoft YaHei', sans-serif" font-size="11.5">监听 8000 端口</text>
-  <text x="95" y="176" text-anchor="middle" fill="#38bdf8" font-family="Consolas, monospace" font-size="11.5">main:app</text>
-  <text x="95" y="196" text-anchor="middle" fill="#64748b" font-family="'Microsoft YaHei', sans-serif" font-size="10.5">(识别路由是否带 async)</text>
+  <!-- 当前单个 Python 进程大框 (海底捞 1 号门店) -->
+  <rect x="16" y="54" width="848" height="294" rx="10" fill="#0d1117" stroke="#475569" stroke-width="1.5" stroke-dasharray="6,3"/>
+  <text x="30" y="75" fill="#94a3b8" font-family="'Microsoft YaHei', sans-serif" font-size="12" font-weight="bold">🏠 当前单个 Python 进程（敲 uvicorn main:app 启动的 1 家门店 · 共享同一块内存与同一把 GIL 算力锁）</text>
 
-  <line x1="170" y1="125" x2="220" y2="105" stroke="#38bdf8" stroke-width="2" marker-end="url(#el-b)"/>
-  <line x1="170" y1="185" x2="220" y2="215" stroke="#fbbf24" stroke-width="2" marker-end="url(#el-y)"/>
+  <!-- 左侧入口：uvicorn 大门分流器 -->
+  <rect x="28" y="92" width="154" height="240" rx="8" fill="#161b22" stroke="#64748b" stroke-width="1.4"/>
+  <text x="105" y="132" text-anchor="middle" fill="#f1f5f9" font-family="Consolas, monospace" font-size="14" font-weight="bold">uvicorn 大门</text>
+  <text x="105" y="156" text-anchor="middle" fill="#94a3b8" font-family="'Microsoft YaHei', sans-serif" font-size="11.5">监听 8000 端口</text>
+  <line x1="44" y1="172" x2="166" y2="172" stroke="#30363d" stroke-width="1"/>
+  <text x="105" y="196" text-anchor="middle" fill="#38bdf8" font-family="'Microsoft YaHei', sans-serif" font-size="11">看路由有没有 async：</text>
+  <text x="105" y="220" text-anchor="middle" fill="#93c5fd" font-family="Consolas, monospace" font-size="11">async def ──► 车道 A</text>
+  <text x="105" y="242" text-anchor="middle" fill="#fde047" font-family="Consolas, monospace" font-size="11">普通 def  ──► 车道 B</text>
+  <text x="105" y="276" text-anchor="middle" fill="#c084fc" font-family="'Microsoft YaHei', sans-serif" font-size="10.5">纯 CPU 狂算几秒 ──►</text>
+  <text x="105" y="294" text-anchor="middle" fill="#c084fc" font-family="'Microsoft YaHei', sans-serif" font-size="10.5">手动派往下方车道 C</text>
 
-  <!-- 右上：车道 A async def -->
-  <rect x="226" y="56" width="634" height="106" rx="8" fill="#0d1117" stroke="#38bdf8" stroke-width="1.4"/>
-  <text x="242" y="79" fill="#38bdf8" font-family="'Microsoft YaHei', sans-serif" font-size="13" font-weight="bold">车道 A：async def 路由 ──► 直接跑在【主线程唯一单车道 (Event Loop)】</text>
-  <rect x="242" y="90" width="295" height="58" rx="6" fill="#052e16" stroke="#22c55e"/>
-  <text x="254" y="112" fill="#4ade80" font-family="'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="bold">✅ 内部用 await AsyncOpenAI / asyncpg</text>
-  <text x="254" y="133" fill="#bbf7d0" font-family="'Microsoft YaHei', sans-serif" font-size="11">遇到 await 主动进服务区让路，并发轻松扛上千请求</text>
+  <!-- 箭头 -->
+  <line x1="182" y1="145" x2="218" y2="145" stroke="#38bdf8" stroke-width="2" marker-end="url(#pl-b)"/>
+  <line x1="182" y1="268" x2="218" y2="268" stroke="#fbbf24" stroke-width="2" marker-end="url(#pl-y)"/>
+  <path d="M 105 332 L 105 408 L 218 408" stroke="#c084fc" stroke-width="2" fill="none" marker-end="url(#pl-p)"/>
 
-  <rect x="549" y="90" width="295" height="58" rx="6" fill="#2a0a0a" stroke="#dc2626"/>
-  <text x="561" y="112" fill="#fca5a5" font-family="'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="bold">❌ 大忌：在 async def 里调同步阻塞函数</text>
-  <text x="561" y="133" fill="#e2e8f0" font-family="'Microsoft YaHei', sans-serif" font-size="11">如 time.sleep(5)，单车道当场堵死，全站所有用户卡住！</text>
+  <!-- 车道 A：主线程 Event Loop -->
+  <rect x="224" y="88" width="626" height="118" rx="8" fill="#161b22" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="238" y="110" fill="#38bdf8" font-family="'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="bold">车道 A（async def）──► 跑在【主线程 Event Loop】（大堂唯一 1 个传菜员，协程就是他手里的桌号单）</text>
 
-  <!-- 右中：车道 B 普通 def -->
-  <rect x="226" y="174" width="634" height="90" rx="8" fill="#0d1117" stroke="#eab308" stroke-width="1.4"/>
-  <text x="242" y="198" fill="#fbbf24" font-family="'Microsoft YaHei', sans-serif" font-size="13" font-weight="bold">车道 B：普通 def 路由（不写 async） ──► FastAPI 自动派往【外部线程池 (默认 40 条备用车道)】</text>
-  <text x="242" y="224" fill="#fef08a" font-family="'Microsoft YaHei', sans-serif" font-size="11.5">✅ 适用场景：调用 PyMuPDF 同步解析大型 PDF、CPU 密集计算或无 await 的旧 SDK</text>
-  <text x="242" y="246" fill="#94a3b8" font-family="'Microsoft YaHei', sans-serif" font-size="11.5">原理：就算在工人线程里阻塞 3 秒，上面的主线程单车道 Event Loop 依然畅通无阻！</text>
+  <rect x="238" y="120" width="292" height="74" rx="6" fill="#052e16" stroke="#22c55e"/>
+  <text x="248" y="140" fill="#4ade80" font-family="'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="bold">✅ 正确：内部用 await 查库 / 调大模型</text>
+  <text x="248" y="160" fill="#bbf7d0" font-family="'Microsoft YaHei', sans-serif" font-size="11">如 await asyncio.sleep(5)：传菜员把单子递进后厨，</text>
+  <text x="248" y="178" fill="#bbf7d0" font-family="'Microsoft YaHei', sans-serif" font-size="11">0.01ms 都不停，转身继续接待另外 1000 桌客人！</text>
 
-  <!-- 底部：lifespan 时间轴 -->
-  <rect x="20" y="276" width="840" height="58" rx="8" fill="#172554" stroke="#3b82f6" stroke-width="1.2"/>
-  <text x="36" y="300" fill="#93c5fd" font-family="'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="bold">lifespan 生命周期三段式：</text>
-  <text x="210" y="300" fill="#4ade80" font-family="Consolas, monospace" font-size="12" font-weight="bold">[① 启动时: 初始化 Redis/DB 连接池]</text>
-  <text x="454" y="300" fill="#fde047" font-family="Consolas, monospace" font-size="12" font-weight="bold">──► yield (暂停并开门接客) ──►</text>
-  <text x="666" y="300" fill="#fca5a5" font-family="Consolas, monospace" font-size="12" font-weight="bold">[② Ctrl+C 关机: 安全关闭连接池]</text>
-  <text x="36" y="322" fill="#cbd5e1" font-family="'Microsoft YaHei', sans-serif" font-size="11">依靠同一个函数里的 yield 分界，彻底替代已废弃的 @app.on_event("startup")，无需满天飞全局变量。</text>
+  <rect x="542" y="120" width="294" height="74" rx="6" fill="#2a0a0a" stroke="#ef4444"/>
+  <text x="552" y="140" fill="#fca5a5" font-family="'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="bold">❌ 灾难：在 async def 里写 time.sleep(5)</text>
+  <text x="552" y="160" fill="#fecaca" font-family="'Microsoft YaHei', sans-serif" font-size="11">物理上把【唯一的主线程传菜员】敲晕原地睡死 5 秒！</text>
+  <text x="552" y="178" fill="#fde047" font-family="'Microsoft YaHei', sans-serif" font-size="11">后果：没人开门接客，这【整个进程】对外假死 5 秒！</text>
+
+  <!-- 车道 B：同进程外部线程池 ThreadPool -->
+  <rect x="224" y="218" width="626" height="118" rx="8" fill="#161b22" stroke="#eab308" stroke-width="1.5"/>
+  <text x="238" y="240" fill="#fbbf24" font-family="'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="bold">车道 B（普通 def）──► 自动派往【同进程 · 线程池 ThreadPool】（后院常备 40 个子线程工人 ≈ Web Worker 池）</text>
+  <text x="238" y="263" fill="#fef08a" font-family="'Microsoft YaHei', sans-serif" font-size="11.5">• 什么叫“池（Pool）”？提前养好 40 个子线程待命，来活领走干、干完退回池子循环复用（省去频繁新建/销毁线程的开销）！</text>
+  <text x="238" y="284" fill="#e2e8f0" font-family="'Microsoft YaHei', sans-serif" font-size="11.5">• ✅ 专治【不能 await 的同步 I/O 慢活】：读本地大文件、同步老 SDK、time.sleep —— 睡死的只是后院 40 个工人中的 1 个，</text>
+  <text x="238" y="304" fill="#86efac" font-family="'Microsoft YaHei', sans-serif" font-size="11.5">  且等硬盘/睡觉时会自动释放 GIL 锁，大堂【主线程传菜员】丝毫不受影响，照常丝滑接客！（也可手动调 asyncio.to_thread）</text>
+  <text x="238" y="324" fill="#fca5a5" font-family="'Microsoft YaHei', sans-serif" font-size="11">• ⚠️ 线程池的死穴（GIL 锁限制）：同进程内同一时刻只能有 1 个线程用 CPU 算数！如果是纯 CPU 死循环猛算 5 秒，仍会抢走主线程算力！</text>
+
+  <!-- 跨出进程边界：车道 C 独立进程池 ProcessPool -->
+  <rect x="224" y="358" width="640" height="112" rx="10" fill="#1e1035" stroke="#c084fc" stroke-width="1.5"/>
+  <text x="238" y="381" fill="#e9d5ff" font-family="'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="bold">🚀 车道 C：跨出当前进程 ──► 【独立进程池 ProcessPoolExecutor / Celery 队列】（开第 2 家分店，独占第 2 颗 CPU 核！）</text>
+  <text x="238" y="405" fill="#f3e8ff" font-family="'Microsoft YaHei', sans-serif" font-size="11.5">• 什么时候必须开新进程？当你遇到【重度纯 CPU 密集计算】（如十万面 3D 网格布尔运算、大图压缩、视频转码，连续狂算好几秒不歇）！</text>
+  <text x="238" y="427" fill="#d8b4fe" font-family="'Microsoft YaHei', sans-serif" font-size="11.5">• 为什么新进程能彻底破局？每个新 Python 进程拥有【独立的内存 + 独立的 GIL 锁 + 独立的物理 CPU 核心】，算破天也绝不卡上面的 Web 进程！</text>
+  <text x="238" y="449" fill="#94a3b8" font-family="'Microsoft YaHei', sans-serif" font-size="11">💡 补充：线上部署敲 uvicorn main:app --workers 4 也是直接开 4 个独立 Web 进程分店，把服务器 4 颗 CPU 核全部吃满！</text>
 </svg>
